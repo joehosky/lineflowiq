@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 13. 後台報表 / Agent Query / 圖表分析</title>
+  <style>
+
+
+
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  
+
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+
+  
+
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+
+  
+
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 13</div>
+      <h1>13. 後台報表 / Agent Query / 圖表分析</h1>
+      <p class="lead">本頁整理 LineFlowIQ 如何將 Business Event、Entity、LINE 群 C Layer、Document Knowledge 與 Audit Logs 轉成固定報表、Dashboard、Agent Query、表格與圖表分析。</p>
+      <div class="badge-line"><span class="mini-badge">Reports</span><span class="mini-badge">Dashboard</span><span class="mini-badge">Agent Query</span><span class="mini-badge">Chart Analysis</span><span class="mini-badge">Source-backed</span></div>
+      <div class="notice">本文件是 LineFlowIQ Architecture Unit 13 的架構總結，使用與前序附件一致的深色卡片式樣式。</div>
+      <nav class="toc"><a href="#sec-0">前言</a><a href="#sec-1">0. 本單元一句話</a><a href="#sec-2">1. 第 13 的核心定位</a><a href="#sec-3">2. 報表來源分層</a><a href="#sec-4">3. 固定報表與 Agent Dynamic Query</a><a href="#sec-5">4. 圖表資料不可由 AI 憑空生成</a><a href="#sec-6">5. 報表 Catalog</a><a href="#sec-7">6. Dashboard 設定</a><a href="#sec-8">7. 後台 Dashboard 建議分區</a><a href="#sec-9">8. Agent Query 的查詢模式</a><a href="#sec-10">9. Agent Query 資料表</a><a href="#sec-11">10. Source-backed Answer</a><a href="#sec-12">11. 圖表與表格輸出格式</a><a href="#sec-13">12. Drill-down 設計</a><a href="#sec-14">13. 權限與遮罩</a><a href="#sec-15">14. 固定報表示例</a><a href="#sec-16">15. 異常與提醒</a><a href="#sec-17">16. 本單元最終結論</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>前言</h2></div>
+      <div class="section-body">
+<blockquote>
+<p>本文件是 LineFlowIQ 架構第 13 單元：<strong>後台報表 / Agent Query / 圖表分析</strong>。</p>
+<p>第 13 單元是 LineFlowIQ 的資料呈現與查詢層，不是新的資料來源。它把第 9、10、11、12 的資料，用後台固定報表、Dashboard、Agent Query、表格與圖表呈現出來。</p>
+<p>第 13 單元必須依賴第 12 的權限、審核、Audit 與 Retrieval Scope；所有報表與 Agent 查詢都必須套用使用者可見範圍。</p>
+</blockquote>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-1">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>第 13 單元負責把正式業務資料、LINE 群 C Layer 記憶、文件知識庫與 Audit / Query logs，透過固定報表、Dashboard、Agent Query、圖表與表格呈現；圖表數據必須來自 LineFlowIQ 可追蹤查詢結果，不得由 AI 憑空生成。</strong></p>
+<p>資料來源：</p>
+<pre><code class="language-text">第 9：Business Event / Entity / Workflow
+第 10：LINE 群 C Layer event / facts / timeline
+第 11：Document Knowledge / LightRagFlow / Retrieval Logs
+第 12：Permission / Approval / Audit / Query Scope
+  ↓
+第 13：後台報表 / Agent Query / 圖表分析</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-2">
+      <div class="section-title"><div class="num">1</div><h2>1. 第 13 的核心定位</h2></div>
+      <div class="section-body">
+<p>第 13 是資料使用層。</p>
+<p>它處理：</p>
+<pre><code class="language-text">固定報表
+Dashboard
+後台表格
+圖表分析
+Agent Query
+查詢結果摘要
+Source-backed 回答
+查詢紀錄
+圖表 drill-down
+異常提醒</code></pre>
+<p>它不應該：</p>
+<pre><code class="language-text">直接繞過權限查資料庫
+讓 Hermes 任意查全部資料
+讓 AI 自己編數字
+把 C Layer memory 當正式業務資料
+把文件知識庫當結構化 Business Event</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-3">
+      <div class="section-title"><div class="num">2</div><h2>2. 報表來源分層</h2></div>
+      <div class="section-body">
+<h3>2.1 第 9：正式業務資料</h3>
+<p>來源：</p>
+<pre><code class="language-text">Business Events
+Entities
+Business Event Entity Links
+Workflow Runs
+Workflow Run Events
+Entity Update Operations</code></pre>
+<p>適合報表：</p>
+<pre><code class="language-text">本月客戶拜訪數
+各業務跟進次數
+各產品詢價次數
+各門市缺貨回報次數
+各客戶最近互動紀錄
+各工作流完成率
+各工作流平均處理時間
+主管審核通過 / 駁回比例</code></pre>
+<p>這是最適合做固定報表與正式圖表的來源。</p>
+<hr />
+<h3>2.2 第 10：LINE 群 C Layer 記憶</h3>
+<p>來源：</p>
+<pre><code class="language-text">C Layer chunks
+C Layer entities
+C Layer relations
+C Layer events
+event.facts
+Domain Profile</code></pre>
+<p>適合：</p>
+<pre><code class="language-text">某 LINE 群最近討論了哪些主題
+某物件價格變化 timeline
+某案件最近進度
+某產品在群裡被提到哪些問題
+某三個群近期重點摘要</code></pre>
+<p>注意：</p>
+<pre><code class="language-text">第 10 是 source-backed memory，不是正式 Business Event。
+回答與報表需標示「來源紀錄顯示」或「依 LINE 群訊息整理」。</code></pre>
+<hr />
+<h3>2.3 第 11：文件知識庫 / LightRagFlow</h3>
+<p>來源：</p>
+<pre><code class="language-text">Document Knowledge Spaces
+Document Knowledge Files
+Ingestion Jobs
+LightRagFlow chunks / source refs
+Embedding Proxy Requests
+Retrieval Logs</code></pre>
+<p>適合：</p>
+<pre><code class="language-text">查 SOP
+查產品手冊
+查合約範本
+查客服話術
+查某文件中的規則
+文件知識庫使用量
+文件 ingestion 狀態
+各知識庫 chunk 數
+失敗文件列表</code></pre>
+<hr />
+<h3>2.4 第 12：Audit / Query / Tool Logs</h3>
+<p>來源：</p>
+<pre><code class="language-text">audit_logs
+approval_requests
+approval_actions
+query_sessions
+query_tool_calls
+query_source_refs
+knowledge_retrieval_logs
+security_events</code></pre>
+<p>適合：</p>
+<pre><code class="language-text">誰查詢最多
+誰看過敏感資料
+Agent 查詢使用量
+Hermes tool calls 次數
+LightRagFlow retrieval 次數
+Embedding Proxy 用量
+審核通過 / 駁回紀錄
+權限異常嘗試</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-4">
+      <div class="section-title"><div class="num">3</div><h2>3. 固定報表與 Agent Dynamic Query</h2></div>
+      <div class="section-body">
+<p>第 13 分成兩種主要查詢模式：</p>
+<pre><code class="language-text">Fixed Reports
+Agent Dynamic Query</code></pre>
+<hr />
+<h3>3.1 Fixed Reports 固定報表</h3>
+<p>固定報表是系統預先定義好的。</p>
+<p>例如：</p>
+<pre><code class="language-text">本月客戶拜訪統計
+缺貨回報排行
+維修案件處理時間
+業務跟進漏斗
+文件知識庫狀態
+LINE 群近期重點
+Agent 使用量
+審核紀錄</code></pre>
+<p>特性：</p>
+<pre><code class="language-text">查詢 SQL / query plan 固定
+資料來源固定
+欄位固定
+權限規則固定
+圖表型態固定
+速度快
+結果穩定
+適合後台 Dashboard</code></pre>
+<hr />
+<h3>3.2 Agent Dynamic Query 動態查詢</h3>
+<p>使用者用自然語言問：</p>
+<pre><code class="language-text">這個月哪個業務跟進最多？
+A 物件這三個月價格怎麼變？
+最近三個 LINE 群有什麼重要進度？
+哪些客戶對壽險有興趣但還沒約下一次？
+哪個知識庫最近查詢最多？</code></pre>
+<p>流程：</p>
+<pre><code class="language-text">使用者提問
+  ↓
+LineFlowIQ 建立 Query Session
+  ↓
+LineFlowIQ 建立 Retrieval Scope
+  ↓
+Hermes 判斷要用哪些 allowed tools
+  ↓
+Tool Gateway 查第 9 / 10 / 11 / 12 資料
+  ↓
+Hermes 整理答案
+  ↓
+必要時回傳 table / chart spec / source refs</code></pre>
+<p>重點：</p>
+<pre><code class="language-text">Hermes 可以理解問題與整理答案
+但不能自己擴大查詢範圍
+也不能憑空產生數據</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-5">
+      <div class="section-title"><div class="num">4</div><h2>4. 圖表資料不可由 AI 憑空生成</h2></div>
+      <div class="section-body">
+<p>圖表的數據必須來自 LineFlowIQ 的查詢結果。</p>
+<p>可作為圖表資料來源：</p>
+<pre><code class="language-text">Business Event aggregation
+Entity aggregation
+Workflow duration aggregation
+C Layer event / facts aggregation
+Document Knowledge ingestion stats
+Retrieval logs
+Audit logs
+Approval stats</code></pre>
+<p>Hermes 可以做：</p>
+<pre><code class="language-text">解釋圖表
+摘要趨勢
+比較差異
+指出異常
+建議下一步查詢</code></pre>
+<p>Hermes 不應做：</p>
+<pre><code class="language-text">自己猜數字
+自己補缺失資料
+沒有來源就畫圖
+把 source-backed memory 當正式統計</code></pre>
+<p>正確流程：</p>
+<pre><code class="language-text">Chart Request
+  ↓
+LineFlowIQ Report Query / Aggregation
+  ↓
+Chart Dataset
+  ↓
+Chart Renderer
+  ↓
+Hermes optional explanation</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-6">
+      <div class="section-title"><div class="num">5</div><h2>5. 報表 Catalog</h2></div>
+      <div class="section-body">
+<p>建議建立 report catalog：</p>
+<pre><code class="language-text">report_definitions
+report_runs
+report_widgets
+report_query_logs</code></pre>
+<hr />
+<h3>5.1 report_definitions</h3>
+<p>定義固定報表。</p>
+<pre><code class="language-text">id
+report_key
+display_name
+description
+source_layer
+query_type
+query_config_json
+default_filters_json
+required_permissions_json
+default_chart_type
+enabled
+created_at
+updated_at</code></pre>
+<p><code>source_layer</code>：</p>
+<pre><code class="language-text">business_event
+entity
+workflow
+line_group_c_layer
+document_knowledge
+audit
+mixed</code></pre>
+<hr />
+<h3>5.2 report_runs</h3>
+<p>記錄報表每次執行。</p>
+<pre><code class="language-text">id
+report_definition_id
+run_by_user_id
+filters_json
+result_summary_json
+status
+duration_ms
+created_at
+completed_at</code></pre>
+<hr />
+<h3>5.3 report_widgets</h3>
+<p>定義報表中的表格、圖表或統計卡片。</p>
+<pre><code class="language-text">id
+report_definition_id
+widget_key
+widget_type
+title
+description
+data_mapping_json
+chart_config_json
+display_order
+enabled</code></pre>
+<p><code>widget_type</code>：</p>
+<pre><code class="language-text">table
+bar_chart
+line_chart
+pie_chart
+stat_card
+timeline
+source_list</code></pre>
+<hr />
+<h3>5.4 report_query_logs</h3>
+<pre><code class="language-text">id
+report_definition_id
+report_run_id
+run_by_user_id
+query_summary
+status
+duration_ms
+created_at</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-7">
+      <div class="section-title"><div class="num">6</div><h2>6. Dashboard 設定</h2></div>
+      <div class="section-body">
+<p>第 13 正式保留 Dashboard 設定。</p>
+<pre><code class="language-text">dashboard_definitions
+dashboard_widgets</code></pre>
+<hr />
+<h3>6.1 dashboard_definitions</h3>
+<pre><code class="language-text">id
+dashboard_key
+display_name
+description
+required_permissions_json
+enabled
+created_at
+updated_at</code></pre>
+<p>例如：</p>
+<pre><code class="language-text">manager_overview
+business_owner_overview
+document_knowledge_health
+line_group_memory_overview
+agent_usage_dashboard</code></pre>
+<hr />
+<h3>6.2 dashboard_widgets</h3>
+<pre><code class="language-text">id
+dashboard_definition_id
+report_definition_id
+widget_key
+layout_json
+display_order
+enabled</code></pre>
+<p>Dashboard 是多個 report widget 的組合。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-8">
+      <div class="section-title"><div class="num">7</div><h2>7. 後台 Dashboard 建議分區</h2></div>
+      <div class="section-body">
+<h3>7.1 業務總覽</h3>
+<pre><code class="language-text">今日 / 本週 / 本月 Business Events
+待處理 workflow
+待審核事項
+重要客戶最近互動
+缺貨 / 維修 / 客訴等事件趨勢</code></pre>
+<h3>7.2 Entity 分析</h3>
+<pre><code class="language-text">客戶列表
+產品列表
+門市列表
+員工列表
+每個 Entity 的事件歷史
+Entity 相關報表</code></pre>
+<h3>7.3 LINE 群記憶分析</h3>
+<pre><code class="language-text">每個 LINE 群近期重點
+某群最近 7 天事件 timeline
+重要 entity 被提及次數
+價格 / 狀態 / 進度變化
+敏感訊息摘要</code></pre>
+<h3>7.4 文件知識庫狀態</h3>
+<pre><code class="language-text">知識庫列表
+文件處理狀態
+chunk 數
+失敗 ingestion jobs
+查詢命中率
+常查文件</code></pre>
+<h3>7.5 Agent / Audit 分析</h3>
+<pre><code class="language-text">Agent 查詢次數
+工具呼叫次數
+查無次數
+敏感查詢次數
+使用者查詢排行
+權限拒絕紀錄
+審核紀錄</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-9">
+      <div class="section-title"><div class="num">8</div><h2>8. Agent Query 的查詢模式</h2></div>
+      <div class="section-body">
+<p>建議 query mode：</p>
+<pre><code class="language-text">business_event_query
+entity_query
+line_group_memory_query
+document_knowledge_query
+audit_query
+cross_source_summary
+chart_query</code></pre>
+<hr />
+<h3>8.1 business_event_query</h3>
+<p>查第 9。</p>
+<p>例如：</p>
+<pre><code class="language-text">台積電最近有哪些拜訪紀錄？
+這個月哪個業務跟進最多？
+有哪些客戶對壽險有興趣？</code></pre>
+<hr />
+<h3>8.2 line_group_memory_query</h3>
+<p>查第 10。</p>
+<p>例如：</p>
+<pre><code class="language-text">A 物件價格怎麼變？
+這三個 LINE 群最近有什麼進度？
+某案件最近一週發生什麼？</code></pre>
+<hr />
+<h3>8.3 document_knowledge_query</h3>
+<p>查第 11。</p>
+<p>例如：</p>
+<pre><code class="language-text">公司 SOP 怎麼寫？
+產品 A 的故障排除方式是什麼？
+合約範本裡付款條件是什麼？</code></pre>
+<hr />
+<h3>8.4 cross_source_summary</h3>
+<p>跨資料來源，但仍受 scope 限制。</p>
+<p>例如：</p>
+<pre><code class="language-text">這個客戶的正式拜訪紀錄，以及 LINE 群裡最近提到他的內容，幫我整理。</code></pre>
+<p>可能查：</p>
+<pre><code class="language-text">第 9 Business Events
+第 10 LINE group C Layer
+第 11 Document Knowledge</code></pre>
+<p>只有使用者有權限時才查。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-10">
+      <div class="section-title"><div class="num">9</div><h2>9. Agent Query 資料表</h2></div>
+      <div class="section-body">
+<p>沿用第 11 與第 12 已定義：</p>
+<pre><code class="language-text">query_sessions
+query_retrieval_scopes
+query_tool_calls
+query_source_refs
+knowledge_retrieval_logs</code></pre>
+<p>第 13 補充：</p>
+<pre><code class="language-text">agent_answer_logs
+chart_generation_logs</code></pre>
+<hr />
+<h3>9.1 agent_answer_logs</h3>
+<pre><code class="language-text">id
+query_session_id
+answer_type
+answer_markdown
+answer_summary
+source_refs_json
+warnings_json
+created_at</code></pre>
+<p><code>answer_type</code>：</p>
+<pre><code class="language-text">text_answer
+table_answer
+chart_answer
+mixed_answer
+clarification_request
+no_evidence</code></pre>
+<hr />
+<h3>9.2 chart_generation_logs</h3>
+<pre><code class="language-text">id
+query_session_id
+report_run_id
+chart_type
+dataset_hash
+chart_config_json
+generated_by
+created_at</code></pre>
+<p><code>generated_by</code>：</p>
+<pre><code class="language-text">fixed_report
+agent_query
+dashboard</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-11">
+      <div class="section-title"><div class="num">10</div><h2>10. Source-backed Answer</h2></div>
+      <div class="section-body">
+<p>Agent 回答必須分清楚來源類型。</p>
+<p>範例：</p>
+<pre><code class="language-text">正式業務資料顯示：
+  2026-06-01 有一筆 customer_visit_logged。
+
+LINE 群來源紀錄顯示：
+  2026-06-05 群組中有人提到價格變動。
+
+文件知識庫顯示：
+  SOP 文件中規定處理流程為...</code></pre>
+<p>不能混成：</p>
+<pre><code class="language-text">系統確定這件事是...</code></pre>
+<p>尤其第 10 是 source-backed memory，不是正式業務事實。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-12">
+      <div class="section-title"><div class="num">11</div><h2>11. 圖表與表格輸出格式</h2></div>
+      <div class="section-body">
+<p>Agent 或固定報表可以回傳：</p>
+<pre><code class="language-text">text_answer
+table_answer
+chart_answer
+mixed_answer
+timeline_answer
+source_list</code></pre>
+<p>圖表資料應包含：</p>
+<pre><code class="language-text">chart_type
+title
+description
+dataset
+x_field
+y_fields
+series
+source_layer
+source_refs
+warnings</code></pre>
+<p>但 source refs 不一定每個圖表點都顯示在畫面上，可在 drill-down 或明細中提供。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-13">
+      <div class="section-title"><div class="num">12</div><h2>12. Drill-down 設計</h2></div>
+      <div class="section-body">
+<p>固定報表與圖表應支援 drill-down。</p>
+<p>例如：</p>
+<pre><code class="language-text">本月缺貨回報排行
+  ↓ 點某個產品
+該產品相關 Business Events
+  ↓ 點某筆事件
+Business Event Detail
+  ↓ 查看來源 workflow / actor / event_data_json</code></pre>
+<p>LINE 群 C Layer：</p>
+<pre><code class="language-text">A 物件價格變化圖
+  ↓ 點 2026-06-18
+查看該次 event / facts
+  ↓ 查看 source chunk
+  ↓ 查看原始 LINE 訊息或解析來源</code></pre>
+<p>Document Knowledge：</p>
+<pre><code class="language-text">文件查詢結果
+  ↓ 點來源
+查看 chunk
+  ↓ 查看原始文件與頁碼 / 段落位置</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-14">
+      <div class="section-title"><div class="num">13</div><h2>13. 權限與遮罩</h2></div>
+      <div class="section-body">
+<p>所有報表與 Agent Query 都必須套第 12 的權限。</p>
+<p>控制：</p>
+<pre><code class="language-text">可見 Entity
+可見 Business Event type
+可查 LINE 群 kb_id
+可查 Document Knowledge Space
+可看敏感欄位
+可用 Agent tools
+可匯出資料</code></pre>
+<p>敏感資料處理：</p>
+<pre><code class="language-text">無主詞查詢 → 要求 уточ明
+敏感資料 → 摘要或遮罩
+高敏感資料 → review_required
+大量匯出 → 不允許或需審核</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-15">
+      <div class="section-title"><div class="num">14</div><h2>14. 固定報表示例</h2></div>
+      <div class="section-body">
+<h3>14.1 業務拜訪統計</h3>
+<p>來源：</p>
+<pre><code class="language-text">business_events
+business_event_entity_links
+entities</code></pre>
+<p>指標：</p>
+<pre><code class="language-text">本月拜訪數
+各業務拜訪數
+各客戶互動次數
+下次跟進日期
+客戶溫度分布</code></pre>
+<hr />
+<h3>14.2 缺貨回報排行</h3>
+<p>來源：</p>
+<pre><code class="language-text">business_events.event_type = shortage_reported
+event_data_json
+store entity
+product entity</code></pre>
+<p>指標：</p>
+<pre><code class="language-text">缺貨次數
+高急迫度次數
+門市排行
+產品排行
+平均補貨處理時間</code></pre>
+<hr />
+<h3>14.3 LINE 群物件變化</h3>
+<p>來源：</p>
+<pre><code class="language-text">C Layer events
+event.facts
+chunks</code></pre>
+<p>指標：</p>
+<pre><code class="language-text">價格變化
+狀態變化
+車位條件變化
+最近一次來源紀錄
+相關 source chunks</code></pre>
+<hr />
+<h3>14.4 文件知識庫健康狀態</h3>
+<p>來源：</p>
+<pre><code class="language-text">document_knowledge_spaces
+document_knowledge_files
+document_knowledge_ingestion_jobs
+knowledge_retrieval_logs</code></pre>
+<p>指標：</p>
+<pre><code class="language-text">文件數
+chunk 數
+失敗 ingestion jobs
+最近更新時間
+查詢次數
+常用文件</code></pre>
+<hr />
+<h3>14.5 Agent 使用量與 Audit</h3>
+<p>來源：</p>
+<pre><code class="language-text">query_sessions
+query_tool_calls
+query_source_refs
+audit_logs
+security_events</code></pre>
+<p>指標：</p>
+<pre><code class="language-text">查詢次數
+工具呼叫次數
+查無次數
+敏感查詢次數
+權限拒絕次數
+平均查詢耗時</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-16">
+      <div class="section-title"><div class="num">15</div><h2>15. 異常與提醒</h2></div>
+      <div class="section-body">
+<p>第 13 可支援基本異常提醒，但資料仍來自查詢層。</p>
+<p>例如：</p>
+<pre><code class="language-text">某產品缺貨次數異常增加
+某 LINE 群價格變動頻繁
+文件 ingestion 連續失敗
+某使用者敏感查詢次數異常
+某 workflow 平均處理時間過長</code></pre>
+<p>提醒產生方式：</p>
+<pre><code class="language-text">固定規則
+報表閾值
+Agent 協助解釋</code></pre>
+<p>第一版不需要做複雜 anomaly detection。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-17">
+      <div class="section-title"><div class="num">16</div><h2>16. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>第 13 是資料呈現與查詢層。</li>
+<li>它使用第 9、10、11、12 的資料，不新增主要 source of truth。</li>
+<li>固定報表由 report_definitions / report_runs / report_widgets 管理。</li>
+<li>Dashboard 由 dashboard_definitions / dashboard_widgets 管理。</li>
+<li>第 13 正式保留 Dashboard 設定。</li>
+<li>Agent Query 由 Hermes 理解問題與整理答案。</li>
+<li>所有資料查詢必須透過 LineFlowIQ Retrieval Tool Gateway。</li>
+<li>每次 Agent Query 必須套 Query Session / Retrieval Scope / Permission。</li>
+<li>Hermes 不能擴大查詢 scope。</li>
+<li>圖表資料不能由 AI 憑空生成。</li>
+<li>圖表數據必須來自可追蹤查詢結果。</li>
+<li>第 10 的 C Layer 報表需標示 source-backed memory，不是正式業務事實。</li>
+<li>Source-backed Answer 必須分清正式資料、LINE 群來源紀錄、文件知識庫來源。</li>
+<li>報表與圖表應支援 drill-down 到來源。</li>
+<li>權限、遮罩、敏感資料與 Audit 由第 12 控制。</li>
+</ol>
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 13。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>

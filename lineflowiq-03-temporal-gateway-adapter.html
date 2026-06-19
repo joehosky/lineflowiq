@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 3. Temporal Gateway / Adapter</title>
+  <style>
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 03</div>
+      <h1>3. Temporal Gateway / Adapter</h1>
+      <p class="lead">本頁整理 LineFlowIQ 如何以 Workflow Gateway / Temporal Adapter 隔離 Temporal SDK，定義 Start / Signal / Update / Query / Cancel 的唯一入口，以及 Workflow Result Token、LIFF Result Page 與 delivery policy。</p>
+      <div class="badge-line"><span class="mini-badge">Workflow Gateway</span><span class="mini-badge">Temporal Adapter</span><span class="mini-badge">Delivery Policy</span><span class="mini-badge">Workflow Result Token</span></div>
+      <div class="notice">本文件是「3. Temporal Gateway / Adapter」的架構總結，不是開發優先順序。重點是讓 Action Router、LIFF、Hermes、Controller 都不直接呼叫 Temporal SDK。</div>
+      <nav class="toc"><a href="#sec-0">0. 本單元一句話</a><a href="#sec-1">1. Temporal 在 LineFlowIQ 裡的角色</a><a href="#sec-2">2. 哪些情境要進 Temporal</a><a href="#sec-3">3. 哪些情境不應進 Temporal</a><a href="#sec-4">4. Gateway 與 Adapter 的兩層設計</a><a href="#sec-5">5. Command Session 與 Temporal Workflow 的關係</a><a href="#sec-6">6. StartWorkflow 封裝</a><a href="#sec-7">7. SignalWorkflow / UpdateWorkflow 封裝</a><a href="#sec-8">8. QueryWorkflow 封裝</a><a href="#sec-9">9. CancelWorkflow 封裝</a><a href="#sec-10">10. workflowKey / workflowVersion 映射 Temporal workflow type</a><a href="#sec-11">11. Temporal 執行結果如何回寫 LineFlowIQ</a><a href="#sec-12">12. Failure / Timeout 如何回 LINE / LIFF</a><a href="#sec-13">13. Response Delivery Strategy</a><a href="#sec-14">14. Workflow Result Token / LIFF Result Page</a><a href="#sec-15">15. 建議資料表</a><a href="#sec-16">16. 建議 package 邊界</a><a href="#sec-17">17. 本單元最終結論</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>Temporal Gateway / Adapter 是 LineFlowIQ 內部所有模組進入 Temporal 的唯一門口。</strong></p>
+<p>Action Router、LIFF Controller、Hermes Agent、一般 API Controller 都不應直接呼叫 Temporal SDK。所有 Temporal Start / Signal / Update / Query / Cancel 都必須透過 LineFlowIQ 自己的 Workflow Gateway，再由 Temporal Adapter 封裝 Temporal SDK。</p>
+<pre><code class="language-text">LINE / LIFF / Rich Menu / Flex / Quick Reply
+  ↓
+Action Router / Command Orchestrator
+  ↓
+Workflow Handler / Pending Interaction Handler
+  ↓
+Workflow Gateway                ← LineFlowIQ 應用層入口
+  ↓
+Temporal Adapter                ← Temporal SDK 封裝層
+  ↓
+Temporal SDK / Temporal Server
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-1">
+      <div class="section-title"><div class="num">1</div><h2>1. Temporal 在 LineFlowIQ 裡的角色</h2></div>
+      <div class="section-body">
+<p>Temporal 在 LineFlowIQ 中的定位是：</p>
+<pre><code class="language-text">可靠流程執行核心 / Durable Workflow Runtime
+</code></pre>
+<p>它負責：</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>能力</th>
+  <th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>長流程</td>
+  <td>跨分鐘、跨小時、跨天的流程</td>
+</tr>
+<tr>
+  <td>等待</td>
+  <td>等使用者掃碼、填表、補資料、主管審批</td>
+</tr>
+<tr>
+  <td>retry</td>
+  <td>外部 API、LINE 發送、Hermes 呼叫、資料庫操作失敗時重試</td>
+</tr>
+<tr>
+  <td>timeout</td>
+  <td>使用者未回覆、審批逾期、流程卡住</td>
+</tr>
+<tr>
+  <td>workflow history</td>
+  <td>保留流程執行軌跡</td>
+</tr>
+<tr>
+  <td>Signal / Update</td>
+  <td>讓 LIFF submit、Quick Reply、審批結果回到流程</td>
+</tr>
+<tr>
+  <td>Query</td>
+  <td>後台或 LIFF 查詢流程目前狀態</td>
+</tr>
+<tr>
+  <td>Cancel</td>
+  <td>使用者或管理者取消流程</td>
+</tr>
+</tbody>
+</table></div>
+<p>Temporal 不負責：</p>
+<pre><code class="language-text">LINE Rich Menu 顯示
+Flex / Quick Reply 組裝
+LIFF 頁面渲染
+角色 Rich Menu 切換
+Command Session UI 狀態
+Hermes prompt 組合
+自然語言理解
+報表查詢 UI
+Knowledge Graph 查詢 UI
+Business Event schema 設計
+</code></pre>
+<p>核心分工：</p>
+<pre><code class="language-text">LineFlowIQ = 入口、身份、角色、權限、Command Session、資料、後台
+Temporal   = 穩定流程、等待、審批、retry、timeout、workflow history
+Hermes     = 理解、抽取、摘要、生成、工具調用
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-2">
+      <div class="section-title"><div class="num">2</div><h2>2. 哪些情境要進 Temporal</h2></div>
+      <div class="section-body">
+<p>符合以下條件之一，就適合進 Temporal：</p>
+<pre><code class="language-text">會等待人
+會等待外部系統
+會跨多步驟
+需要 retry / timeout
+需要審批
+需要保存流程歷史
+需要可靠地從中斷處繼續
+</code></pre>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>情境</th>
+  <th style="text-align:right">是否進 Temporal</th>
+  <th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>防偽掃碼驗證</td>
+  <td style="text-align:right">是</td>
+  <td>等待掃碼、查資料、回寫、可能異常處理</td>
+</tr>
+<tr>
+  <td>維修回報</td>
+  <td style="text-align:right">是</td>
+  <td>可能補資料、上傳照片、通知主管、追蹤狀態</td>
+</tr>
+<tr>
+  <td>採購 / 報價審批</td>
+  <td style="text-align:right">是</td>
+  <td>等待主管同意 / 拒絕、timeout、audit</td>
+</tr>
+<tr>
+  <td>店家盤點 / 缺貨回報</td>
+  <td style="text-align:right">是</td>
+  <td>AI 抽取、結構化事件、補貨通知、後續追蹤</td>
+</tr>
+<tr>
+  <td>發票上傳 / OCR / 人工確認</td>
+  <td style="text-align:right">是</td>
+  <td>多步驟、AI + 人工確認、可能重試</td>
+</tr>
+<tr>
+  <td>產生本月報表 / 本週摘要</td>
+  <td style="text-align:right">是</td>
+  <td>複雜查詢、Hermes 推理、可能耗時</td>
+</tr>
+<tr>
+  <td>定期 LINE 群知識抽取</td>
+  <td style="text-align:right">可進</td>
+  <td>若需要排程、補跑、失敗重試，適合</td>
+</tr>
+<tr>
+  <td>單次快速查詢</td>
+  <td style="text-align:right">通常否</td>
+  <td>Query Handler / Hermes / Data Service 即可</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-3">
+      <div class="section-title"><div class="num">3</div><h2>3. 哪些情境不應進 Temporal</h2></div>
+      <div class="section-body">
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>情境</th>
+  <th>不進 Temporal 的原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>單純顯示 Flex Message</td>
+  <td>LineFlowIQ Surface Runtime 即可</td>
+</tr>
+<tr>
+  <td>單純 Quick Reply 選單</td>
+  <td>Command Session / nextSurface 即可</td>
+</tr>
+<tr>
+  <td>單純回覆文字</td>
+  <td><code>simple_reply</code> 即可</td>
+</tr>
+<tr>
+  <td>單純開 LIFF</td>
+  <td><code>open_liff</code> 即可</td>
+</tr>
+<tr>
+  <td>單純開外部 URL</td>
+  <td><code>open_url</code> 即可</td>
+</tr>
+<tr>
+  <td>一次性查資料且可立即回覆</td>
+  <td>Query Handler / Data Service 即可</td>
+</tr>
+<tr>
+  <td>一般 Hermes Agent 對話</td>
+  <td>走 Hermes Gateway，不進 Temporal</td>
+</tr>
+<tr>
+  <td>身份綁定輸入 binding code</td>
+  <td>Command Session 即可</td>
+</tr>
+<tr>
+  <td>使用者瀏覽後台報表</td>
+  <td>LineFlowIQ 報表查詢，不是流程</td>
+</tr>
+</tbody>
+</table></div>
+<p>判斷原則：</p>
+<pre><code class="language-text">如果 1～3 秒內可以完成、沒有等待、沒有流程歷史需求、沒有 retry / timeout 價值，
+就不要進 Temporal。
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-4">
+      <div class="section-title"><div class="num">4</div><h2>4. Gateway 與 Adapter 的兩層設計</h2></div>
+      <div class="section-body">
+<p>建議分成兩個概念：</p>
+<pre><code class="language-text">Workflow Gateway
+  = LineFlowIQ 內部應用層介面，懂 workflowKey、tenant、role、catalog、run record
+
+Temporal Adapter
+  = Temporal SDK 封裝層，只處理 Start / Signal / Update / Query / Cancel
+</code></pre>
+<h3>4.1 Workflow Gateway 責任</h3>
+<p>Workflow Gateway 比較懂 LineFlowIQ 的語意，負責：</p>
+<pre><code class="language-text">- 接收 workflowKey / workflowVersion
+- 讀取 Workflow Catalog
+- 檢查 workflow 是否 enabled / published
+- 檢查權限與 input schema
+- 建立 workflow_run 紀錄
+- 產生 temporalWorkflowId
+- 組合 tenant / channel / user / role / commandSession context
+- 呼叫 Temporal Adapter
+- 記錄 start / signal / update / query / cancel audit
+- 將 Temporal 錯誤轉成 LineFlowIQ 可理解的錯誤碼
+- 回傳 WorkflowRunRef / WorkflowState
+</code></pre>
+<h3>4.2 Temporal Adapter 責任</h3>
+<p>Temporal Adapter 只負責封裝 Temporal SDK：</p>
+<pre><code class="language-text">- 初始化 Temporal client
+- StartWorkflow
+- SignalWorkflow
+- UpdateWorkflow
+- QueryWorkflow
+- CancelWorkflow
+- 封裝 taskQueue / workflowType / workflowId / runId
+- 將 Temporal SDK error 轉成 adapter error
+</code></pre>
+<p>Temporal Adapter 不應知道：</p>
+<pre><code class="language-text">Rich Menu 是什麼
+Flex Message 是什麼
+Hermes prompt 是什麼
+某個企業流程的業務規則是什麼
+Business Event schema 怎麼設計
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-5">
+      <div class="section-title"><div class="num">5</div><h2>5. Command Session 與 Temporal Workflow 的關係</h2></div>
+      <div class="section-body">
+<p>核心原則：</p>
+<blockquote>
+<p><strong>Command Session 不等於 Temporal Workflow。</strong></p>
+</blockquote>
+<h3>5.1 Command Session 管什麼</h3>
+<p>Command Session 是 LineFlowIQ 的互動狀態容器，負責：</p>
+<pre><code class="language-text">使用者從 LINE / LIFF 進來後，正在做哪件任務
+目前 UI step 到哪裡
+使用者選了什麼
+payload 暫存了什麼
+下一個 surface 是什麼
+是否等待確認
+是否進入 handler
+</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;commandSessionId&quot;: &quot;cmd_01J...&quot;,
+  &quot;sessionType&quot;: &quot;workflow_start_session&quot;,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+  &quot;currentStep&quot;: &quot;confirm_before_start&quot;,
+  &quot;payload&quot;: {
+    &quot;period&quot;: &quot;this_month&quot;,
+    &quot;reportType&quot;: &quot;sales_summary&quot;
+  }
+}
+</code></pre>
+<h3>5.2 Temporal Workflow 管什麼</h3>
+<p>Temporal Workflow 是穩定流程狀態，負責：</p>
+<pre><code class="language-text">流程是否已啟動
+目前流程走到哪個狀態
+是否正在等待 pending interaction
+是否正在等待主管審批
+哪個 activity 失敗
+是否已 retry
+是否 timeout
+流程最終完成或失敗
+</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;workflowRunId&quot;: &quot;wfr_01J...&quot;,
+  &quot;temporalWorkflowId&quot;: &quot;lfq.t001.monthly_report_generation.wfr_01J...&quot;,
+  &quot;temporalRunId&quot;: &quot;run_xxx&quot;,
+  &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+  &quot;workflowVersion&quot;: &quot;v1&quot;,
+  &quot;status&quot;: &quot;processing&quot;
+}
+</code></pre>
+<h3>5.3 關聯方式</h3>
+<p>常見情況是：</p>
+<pre><code class="language-text">一個 Command Session 啟動一個 Temporal Workflow
+</code></pre>
+<p>但不是永遠如此：</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>關係</th>
+  <th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1 個 Command Session，不啟動 workflow</td>
+  <td>顯示卡片、單次查詢、Agent 問答</td>
+</tr>
+<tr>
+  <td>1 個 Command Session，啟動 1 個 workflow</td>
+  <td>維修回報、防偽掃碼、產生報表</td>
+</tr>
+<tr>
+  <td>1 個 workflow，產生多個 pending interactions</td>
+  <td>掃碼 → 補資料 → 主管審批</td>
+</tr>
+<tr>
+  <td>1 個 workflow，被多個不同 Command Session signal</td>
+  <td>主管從另一個入口審批、員工補資料</td>
+</tr>
+<tr>
+  <td>Command Session 已過期，但 workflow 仍存在</td>
+  <td>長流程審批、背景報表生成</td>
+</tr>
+</tbody>
+</table></div>
+<p>因此，長任務結果頁不應依賴目前 active Command Session，而應依賴 <code>workflowRunToken</code> / <code>workflowRunId</code>。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-6">
+      <div class="section-title"><div class="num">6</div><h2>6. StartWorkflow 封裝</h2></div>
+      <div class="section-body">
+<p>LineFlowIQ 內部不應直接傳 Temporal workflow type，而應傳 <code>workflowKey</code> / <code>workflowVersion</code>。</p>
+<h3>6.1 介面概念</h3>
+<pre><code class="language-go">type WorkflowGateway interface {
+    StartWorkflow(ctx context.Context, in StartWorkflowInput) (*WorkflowRunRef, error)
+}
+</code></pre>
+<h3>6.2 StartWorkflowInput</h3>
+<pre><code class="language-go">type StartWorkflowInput struct {
+    TenantID         string
+    ChannelID        string
+    CommandSessionID string
+    ActionKey        string
+
+    WorkflowKey      string
+    WorkflowVersion  string // 空值代表 active published version
+
+    SourceSurface    string // rich_menu / flex / quick_reply / liff / text
+    SourceComponent  string // button / area / submit / message
+    SourceEventID    string
+
+    Actor            ActorContext
+    LineContext      LineContext
+
+    Input            map[string]any
+    DeliveryPolicy   DeliveryPolicy
+    IdempotencyKey   string
+    CorrelationID    string
+}
+</code></pre>
+<h3>6.3 StartWorkflow 流程</h3>
+<pre><code class="language-text">1. Workflow Handler 收到 execute_session 或文字 intent
+2. 呼叫 WorkflowGateway.StartWorkflow
+3. Gateway 用 tenantId + workflowKey + workflowVersion 查 Workflow Catalog
+4. 檢查 workflow enabled / published
+5. 檢查 permissionPolicy / input schema
+6. 建立 LineFlowIQ workflowRunId
+7. 產生 temporalWorkflowId
+8. 建立 workflow_result_token（若 deliveryMode 需要 LIFF 結果頁）
+9. 寫入 workflow_runs status = starting
+10. 呼叫 TemporalAdapter.StartWorkflow
+11. 回寫 temporalRunId、status = running
+12. 回傳 WorkflowRunRef
+13. Command Orchestrator 回 LINE / LIFF 起始訊息
+</code></pre>
+<h3>6.4 temporalWorkflowId 命名</h3>
+<p>建議：</p>
+<pre><code class="language-text">lfq.{tenantId}.{workflowKey}.{workflowRunId}
+</code></pre>
+<p>範例：</p>
+<pre><code class="language-text">lfq.t001.monthly_report_generation.wfr_01JABCDEF
+</code></pre>
+<p>不要直接使用 LINE userId 當 workflowId。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-7">
+      <div class="section-title"><div class="num">7</div><h2>7. SignalWorkflow / UpdateWorkflow 封裝</h2></div>
+      <div class="section-body">
+<p>Signal / Update 不應由 LIFF Controller 直接呼叫 Temporal SDK。</p>
+<p>正確流程：</p>
+<pre><code class="language-text">LIFF submit / Quick Reply / Flex button / 審批結果
+  ↓
+Pending Interaction Handler
+  ↓
+檢查 token / identity / permission / expiry / duplicate
+  ↓
+寫 pending_interactions.result_json
+  ↓
+Workflow Gateway Signal / Update
+  ↓
+Temporal Adapter
+</code></pre>
+<h3>7.1 SignalWorkflowInput</h3>
+<pre><code class="language-go">type SignalWorkflowInput struct {
+    TenantID             string
+    WorkflowRunID        string
+    TemporalWorkflowID   string
+    TemporalRunID        string // 可選
+
+    PendingInteractionID string
+    CommandSessionID     string
+
+    SignalName           string
+    Payload              map[string]any
+
+    Actor                ActorContext
+    IdempotencyKey       string
+    CorrelationID        string
+}
+</code></pre>
+<h3>7.2 Signal vs Update</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>操作</th>
+  <th>適合情境</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Signal</td>
+  <td>fire-and-forget，例如掃碼結果、上傳結果、補資料</td>
+</tr>
+<tr>
+  <td>Update</td>
+  <td>需要同步確認 workflow 是否接受，例如審批、防重複提交、關鍵表單</td>
+</tr>
+</tbody>
+</table></div>
+<p>建議：</p>
+<pre><code class="language-text">一般非關鍵提交：Signal
+重要提交 / 防重複 / 需要同步驗證：Update
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-8">
+      <div class="section-title"><div class="num">8</div><h2>8. QueryWorkflow 封裝</h2></div>
+      <div class="section-body">
+<p>Query 有兩種用途：</p>
+<pre><code class="language-text">後台查 workflow 狀態
+LIFF 查 workflow result page 狀態
+</code></pre>
+<p>前台不應直接看到 Temporal 原始狀態，Gateway 應轉成 LineFlowIQ 可呈現的 <code>WorkflowState</code>。</p>
+<h3>8.1 QueryWorkflowInput</h3>
+<pre><code class="language-go">type QueryWorkflowInput struct {
+    TenantID           string
+    WorkflowRunID      string
+    TemporalWorkflowID string
+    QueryName          string
+    Actor              ActorContext
+}
+</code></pre>
+<h3>8.2 WorkflowState 範例</h3>
+<pre><code class="language-json">{
+  &quot;workflowRunId&quot;: &quot;wfr_01J...&quot;,
+  &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+  &quot;workflowVersion&quot;: &quot;v1&quot;,
+  &quot;status&quot;: &quot;processing&quot;,
+  &quot;currentStage&quot;: &quot;正在呼叫 Hermes 產生摘要&quot;,
+  &quot;startedAt&quot;: &quot;2026-06-19T10:00:00+08:00&quot;,
+  &quot;lastUpdatedAt&quot;: &quot;2026-06-19T10:03:00+08:00&quot;,
+  &quot;progress&quot;: {
+    &quot;percent&quot;: 60,
+    &quot;message&quot;: &quot;正在整理業務資料&quot;
+  },
+  &quot;summary&quot;: {
+    &quot;title&quot;: &quot;本月業務報表&quot;
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-9">
+      <div class="section-title"><div class="num">9</div><h2>9. CancelWorkflow 封裝</h2></div>
+      <div class="section-body">
+<p>取消不應暴露 Temporal technical wording 給業主。業主看到的是：</p>
+<pre><code class="language-text">取消任務
+撤回申請
+結束流程
+作廢此單
+</code></pre>
+<h3>9.1 CancelWorkflowInput</h3>
+<pre><code class="language-go">type CancelWorkflowInput struct {
+    TenantID           string
+    WorkflowRunID      string
+    TemporalWorkflowID string
+
+    ReasonCode         string
+    ReasonText         string
+
+    Actor              ActorContext
+    Source             string // line / liff / admin
+}
+</code></pre>
+<h3>9.2 操作語意</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>LineFlowIQ 操作</th>
+  <th>Temporal 操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>使用者取消未送出任務</td>
+  <td>取消 Command Session 即可</td>
+</tr>
+<tr>
+  <td>使用者撤回已啟動流程</td>
+  <td>RequestCancelWorkflow</td>
+</tr>
+<tr>
+  <td>管理者強制中止異常流程</td>
+  <td>TerminateWorkflow，高權限 + audit</td>
+</tr>
+<tr>
+  <td>pending interaction 過期</td>
+  <td>workflow timer timeout 或 timeout branch</td>
+</tr>
+<tr>
+  <td>已完成流程</td>
+  <td>不可取消，只能建立反向補償流程或標記作廢</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-10">
+      <div class="section-title"><div class="num">10</div><h2>10. workflowKey / workflowVersion 映射 Temporal workflow type</h2></div>
+      <div class="section-body">
+<p>Action Definition 不保存完整 workflow 邏輯，也不保存 Temporal workflow type。</p>
+<p>三層關係：</p>
+<pre><code class="language-text">業主看到：
+  工作流範本名稱，例如「本月報表生成」
+
+Action Definition 儲存：
+  workflowKey = monthly_report_generation
+  workflowVersion = v1 或空值
+
+Workflow Catalog 儲存：
+  workflowKey + workflowVersion
+  → temporalWorkflowType
+  → taskQueue
+  → inputSchema
+  → defaultTimeout
+  → deliveryPolicy
+  → configJson
+</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;tenantId&quot;: &quot;t001&quot;,
+  &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+  &quot;workflowVersion&quot;: &quot;v1&quot;,
+  &quot;displayName&quot;: &quot;本月報表生成&quot;,
+  &quot;temporalWorkflowType&quot;: &quot;MonthlyReportWorkflow&quot;,
+  &quot;taskQueue&quot;: &quot;lineflowiq-default&quot;,
+  &quot;inputSchemaKey&quot;: &quot;monthly_report_input_v1&quot;,
+  &quot;defaultTimeoutSeconds&quot;: 1800,
+  &quot;enabled&quot;: true,
+  &quot;published&quot;: true,
+  &quot;deliveryPolicy&quot;: {
+    &quot;deliveryMode&quot;: &quot;reply_then_liff_result&quot;,
+    &quot;pushOnComplete&quot;: false
+  }
+}
+</code></pre>
+<p>版本原則：</p>
+<pre><code class="language-text">workflowVersion 空值：使用目前 active published version
+workflow 啟動後：必須把實際 workflowVersion 固定寫入 workflow_run
+workflow template 改版後：不影響已啟動 workflow run
+舊版本 workflow 還有 run 未完成：worker 必須保留對應 workflow type 或相容 handler
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-11">
+      <div class="section-title"><div class="num">11</div><h2>11. Temporal 執行結果如何回寫 LineFlowIQ</h2></div>
+      <div class="section-body">
+<p>結果與狀態不能只存在 Temporal history。LineFlowIQ Postgres 必須保存產品可查詢的狀態與結果。</p>
+<h3>11.1 Temporal DB vs LineFlowIQ Postgres</h3>
+<pre><code class="language-text">Temporal DB
+  = execution truth
+  = workflow history、activity retry、signal、timer、timeout
+
+LineFlowIQ Postgres
+  = product / business / reporting truth
+  = 後台、LIFF、LINE、報表、Agent 查詢需要看的資料
+</code></pre>
+<p>即使使用同一台 PostgreSQL server，也建議不同 database 或 schema。</p>
+<h3>11.2 三種回寫方式</h3>
+<h4>A. Gateway 回寫 lifecycle</h4>
+<p>Gateway 記錄：</p>
+<pre><code class="language-text">starting
+running
+signal_sent
+query_requested
+cancel_requested
+start_failed
+signal_failed
+cancel_failed
+</code></pre>
+<h4>B. Activity 回寫業務結果</h4>
+<p>Workflow 內部透過 Activity 寫：</p>
+<pre><code class="language-text">UpdateWorkflowProgressActivity
+WriteWorkflowResultActivity
+WriteBusinessEventActivity
+WriteTimelineEventActivity
+RecordAuditEventActivity
+</code></pre>
+<h4>C. Reconciler 補償同步</h4>
+<p>避免 Temporal 已完成但 LineFlowIQ DB 狀態沒更新：</p>
+<pre><code class="language-text">WorkflowRunReconciler
+  ↓
+查 running / stale workflow runs
+  ↓
+Query Temporal
+  ↓
+修正 LineFlowIQ workflow run status
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-12">
+      <div class="section-title"><div class="num">12</div><h2>12. Failure / Timeout 如何回 LINE / LIFF</h2></div>
+      <div class="section-body">
+<h3>12.1 StartWorkflow 同步失敗</h3>
+<p>例如：</p>
+<pre><code class="language-text">workflowKey 不存在
+workflow disabled
+使用者無權限
+Temporal server 暫時不可用
+input schema 不合法
+</code></pre>
+<p>處理：</p>
+<pre><code class="language-text">Workflow Gateway 回標準錯誤
+  ↓
+Workflow Handler / Command Orchestrator
+  ↓
+回 LINE 或 LIFF 錯誤提示
+</code></pre>
+<p>使用者文案：</p>
+<pre><code class="language-text">目前無法啟動此流程，請稍後再試或聯絡管理員。
+</code></pre>
+<h3>12.2 Signal / Update 同步失敗</h3>
+<p>例如：</p>
+<pre><code class="language-text">pending interaction 已過期
+workflow 已完成
+workflow 不存在
+重複提交
+payload 不合法
+</code></pre>
+<p>LIFF 文案：</p>
+<pre><code class="language-text">此表單已逾期或已提交，請回 LINE 重新開始。
+</code></pre>
+<h3>12.3 Workflow 非同步失敗</h3>
+<p>由 workflow failure branch 處理：</p>
+<pre><code class="language-text">Workflow catch / failure branch
+  ↓
+UpdateWorkflowRunStatusActivity(status = failed)
+  ↓
+RecordAuditEventActivity
+  ↓
+依 failurePolicy 決定是否通知 LINE / 管理者 / 只顯示於 LIFF
+</code></pre>
+<h3>12.4 Timeout</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>Timeout 類型</th>
+  <th>處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Pending Interaction 過期</td>
+  <td>更新 pending_interaction = expired，workflow 走 timeout branch</td>
+</tr>
+<tr>
+  <td>整個 workflow timeout</td>
+  <td>更新 workflow_run = timed_out，通知使用者或管理者</td>
+</tr>
+<tr>
+  <td>LIFF result page timeout</td>
+  <td>結果頁顯示已逾期或需要重新啟動</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-13">
+      <div class="section-title"><div class="num">13</div><h2>13. Response Delivery Strategy</h2></div>
+      <div class="section-body">
+<p>LineFlowIQ 必須支援不同結果呈現方式，避免所有長任務都依賴 LINE Push Message。</p>
+<h3>13.1 Delivery Modes</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>Mode</th>
+  <th>說明</th>
+  <th>適合情境</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>reply_only</code></td>
+  <td>webhook 當下用 Reply API 回覆</td>
+  <td>簡單任務</td>
+</tr>
+<tr>
+  <td><code>reply_then_liff_result</code></td>
+  <td>Reply 回 Flex / LIFF 連結，結果在 LIFF 看</td>
+  <td>複雜 Hermes 任務、報表生成</td>
+</tr>
+<tr>
+  <td><code>liff_result_only</code></td>
+  <td>使用者已在 LIFF，結果全程在 LIFF 看</td>
+  <td>LIFF 內啟動任務</td>
+</tr>
+<tr>
+  <td><code>line_push_on_complete</code></td>
+  <td>背景完成後 Push LINE</td>
+  <td>客戶願意支付 push 成本</td>
+</tr>
+</tbody>
+</table></div>
+<h3>13.2 DeliveryPolicy 範例</h3>
+<pre><code class="language-json">{
+  &quot;deliveryMode&quot;: &quot;reply_then_liff_result&quot;,
+  &quot;startTiming&quot;: &quot;before_liff_open&quot;,
+  &quot;replyOnStart&quot;: true,
+  &quot;pushOnComplete&quot;: false,
+  &quot;resultSurface&quot;: &quot;liff_workflow_result&quot;,
+  &quot;resultLinkMode&quot;: &quot;workflow_run_token&quot;,
+  &quot;costPolicy&quot;: &quot;avoid_push&quot;,
+  &quot;tokenPolicy&quot;: {
+    &quot;ttlMinutes&quot;: 10080,
+    &quot;bindToLineUser&quot;: true,
+    &quot;allowRefresh&quot;: true
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-14">
+      <div class="section-title"><div class="num">14</div><h2>14. Workflow Result Token / LIFF Result Page</h2></div>
+      <div class="section-body">
+<p>長任務從 LINE 文字啟動後，可以立即回 Flex card，讓使用者稍後再點進 LIFF 看進度。</p>
+<h3>14.1 不建議直接帶 workflowRunId</h3>
+<p>不要：</p>
+<pre><code class="language-text">https://liff.line.me/{liffId}/workflow/result?workflowRunId=wfr_123
+</code></pre>
+<p>建議：</p>
+<pre><code class="language-text">https://liff.line.me/{liffId}/w/result?t=wrft_xxxxx
+</code></pre>
+<p><code>wrft_xxxxx</code> 是 workflow result token，不是真實 workflowRunId。</p>
+<h3>14.2 Token 驗證流程</h3>
+<pre><code class="language-text">1. 使用者點 Flex button
+2. 開啟 LIFF /w/result?t=wrft_xxxxx
+3. LIFF init 取得 LINE user context
+4. 呼叫 LineFlowIQ API
+5. LineFlowIQ 驗證 token hash
+6. 驗證 tenant / lineUserId / userId / role / permission
+7. 查 workflow_run + workflow_result
+8. 回傳 processing / completed / failed / timed_out
+</code></pre>
+<h3>14.3 中途問其他問題不影響</h3>
+<p>因為 LIFF result page 不是靠目前 active Command Session，而是靠：</p>
+<pre><code class="language-text">workflowResultToken → workflowRunId → workflow status / result
+</code></pre>
+<p>因此使用者 10 分鐘後點同一張 Flex card，仍可回到同一個 workflow 的結果頁。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-15">
+      <div class="section-title"><div class="num">15</div><h2>15. 建議資料表</h2></div>
+      <div class="section-body">
+<h3>15.1 workflow_runs</h3>
+<pre><code class="language-text">id
+ tenant_id
+ template_id
+ workflow_key
+ workflow_version
+ command_session_id
+ temporal_workflow_id
+ temporal_run_id
+ channel_id
+ line_user_id
+ line_group_id
+ actor_user_id
+ status
+ current_stage
+ progress_json
+ input_json
+ summary_json
+ result_json
+ delivery_policy_json
+ started_at
+ last_signaled_at
+ completed_at
+ failed_at
+ cancelled_at
+ failed_reason
+ created_at
+ updated_at
+</code></pre>
+<h3>15.2 workflow_run_events</h3>
+<pre><code class="language-text">id
+ tenant_id
+ workflow_run_id
+ event_type
+ event_source
+ command_session_id
+ pending_interaction_id
+ actor_user_id
+ payload_json
+ error_code
+ error_message
+ created_at
+</code></pre>
+<h3>15.3 workflow_result_tokens</h3>
+<pre><code class="language-text">id
+ tenant_id
+ workflow_run_id
+ token_hash
+ token_type
+ line_user_id
+ actor_user_id
+ permission_scope_json
+ expires_at
+ revoked_at
+ used_count
+ last_used_at
+ created_at
+</code></pre>
+<h3>15.4 workflow_results</h3>
+<pre><code class="language-text">id
+ tenant_id
+ workflow_run_id
+ result_type
+ status
+ title
+ summary_text
+ result_json
+ result_markdown
+ result_html
+ created_at
+ updated_at
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-16">
+      <div class="section-title"><div class="num">16</div><h2>16. 建議 package 邊界</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">internal/workflowgateway/
+  service.go
+  types.go
+  errors.go
+
+internal/temporaladapter/
+  client.go
+  starter.go
+  signaler.go
+  updater.go
+  query.go
+  cancel.go
+  errors.go
+
+internal/workflowcatalog/
+  service.go
+  repository.go
+
+internal/workflowrun/
+  repository.go
+  events.go
+  result_token.go
+
+internal/pendinginteraction/
+  handler.go
+  service.go
+</code></pre>
+<p>禁止依賴方向：</p>
+<pre><code class="language-text">linewebhook  → Temporal SDK
+LIFF         → Temporal SDK
+Hermes       → Temporal SDK
+ActionRouter → Temporal SDK
+Controller   → Temporal SDK
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-17">
+      <div class="section-title"><div class="num">17</div><h2>17. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>Temporal 是可靠流程核心，只處理長流程、等待、retry、timeout、審批與 workflow history。</li>
+<li>Temporal 不處理 LINE UI、不處理 Rich Menu、不處理 Hermes 推理、不處理報表 UI。</li>
+<li>Workflow 可以查資料庫、呼叫 Hermes、呼叫 MCP，但必須透過 Activity。</li>
+<li>Action Router、LIFF Controller、Hermes Agent 不得直接呼叫 Temporal SDK。</li>
+<li>LineFlowIQ 內部只能透過 Workflow Gateway 呼叫 Temporal。</li>
+<li>Workflow Gateway 使用 workflowKey / workflowVersion，不暴露 Temporal workflow type 給 Action Definition。</li>
+<li>Workflow Catalog 負責映射 Temporal workflow type / taskQueue / input schema / delivery policy。</li>
+<li>Command Session 不等於 Temporal Workflow；Command Session 管互動狀態，Temporal Workflow 管流程狀態。</li>
+<li>Workflow 結果必須回寫 LineFlowIQ Postgres，不能只存在 Temporal history。</li>
+<li>長任務支援 LIFF Result Page 與 Workflow Result Token，讓使用者稍後點 Flex card 看同一個 workflow 的進度與結果。</li>
+<li>客戶若希望完成後全程在 LINE 收結果，可用 LINE Push Mode，並由客戶承擔推播訊息成本。</li>
+</ol>
+
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 03。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>

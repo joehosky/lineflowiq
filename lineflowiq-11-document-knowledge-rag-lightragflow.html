@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 11 文件知識庫 / RAG / LightRagFlow</title>
+  <style>
+
+
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  
+
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+
+  
+
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 11</div>
+      <h1>11. 文件知識庫 / RAG / LightRagFlow</h1>
+      <p class="lead">本頁整理 LineFlowIQ 文件知識庫、LightRagFlow ingestion、Embedding Proxy、Hermes Agent 查詢、Retrieval Scope 與 Tool Gateway 的架構邊界。</p>
+      <div class="badge-line"><span class="mini-badge">Document Knowledge</span><span class="mini-badge">LightRagFlow</span><span class="mini-badge">Ingestion Jobs</span><span class="mini-badge">Embedding Proxy</span><span class="mini-badge">Retrieval Scope</span></div>
+      <div class="notice">本文件是 LineFlowIQ Architecture Unit 11 的架構總結，採用與前序附件一致的深色卡片式樣式。LightRagFlow 具體 API 與狀態欄位仍以內部實作為準。</div>
+      <nav class="toc"><a href="#sec-0">前言</a><a href="#sec-1">0. 本單元一句話</a><a href="#sec-2">1. 第 11 單元與第 9 / 10 單元的邊界</a><a href="#sec-3">2. LightRagFlow 的定位</a><a href="#sec-4">3. 支援文件類型與解析限制</a><a href="#sec-5">4. LineFlowIQ 的責任</a><a href="#sec-6">5. LightRagFlow 的責任</a><a href="#sec-7">6. 文件上傳與 Ingestion 流程</a><a href="#sec-8">7. Document Knowledge Space</a><a href="#sec-9">8. document_knowledge_files</a><a href="#sec-10">9. document_knowledge_ingestion_jobs</a><a href="#sec-11">10. Embedding Proxy</a><a href="#sec-12">11. Agent 查詢必須經 Hermes</a><a href="#sec-13">12. Retrieval Scope 與 Query Session</a><a href="#sec-14">13. Hermes 如何知道要查哪一層</a><a href="#sec-15">14. Knowledge Retrieval Gateway / Tool Gateway</a><a href="#sec-16">15. MCP 或 Hermes Tool Adapter</a><a href="#sec-17">16. Retrieval Logs</a><a href="#sec-18">17. 第 11 建議資料表總覽</a><a href="#sec-19">18. 後台畫面</a><a href="#sec-20">19. 權限原則</a><a href="#sec-21">20. 本單元最終結論</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>前言</h2></div>
+      <div class="section-body">
+<blockquote>
+<p>本文件是 LineFlowIQ 架構第 11 單元：<strong>文件知識庫 / RAG / LightRagFlow</strong>。</p>
+<p>它處理後台 Document Knowledge Space、文件上傳、LightRagFlow ingestion、embedding proxy、retrieval gateway，以及 Hermes Agent 如何在受控 scope 內查詢第 9 / 10 / 11 類資料。</p>
+<p>LightRagFlow 是基於 RAGFlow 的內部變形版本：保留 LineFlowIQ 需要的 RAG 能力，降低 CPU / RAM 負擔，並改用 Infinity 作為 document engine，不使用 Elasticsearch。具體 API、job 狀態與欄位仍以 LightRagFlow 實作為準。</p>
+</blockquote>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-1">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>LineFlowIQ 不自己解析文件、不自己切 chunk、不自己做 embedding / BM25 / retrieval；LineFlowIQ 只提供後台文件知識庫管理、ingestion job 管理、Embedding Proxy、Knowledge Retrieval Gateway 與權限 / scope 控制，文件處理由 LightRagFlow 負責，Agent 問答由 Hermes 負責。</strong></p>
+<p>整體關係：</p>
+<pre><code class="language-text">Document Knowledge Space
+  ↓
+LineFlowIQ 上傳檔案與建立 ingestion job
+  ↓
+LightRagFlow parsing / chunking / BM25 / indexing
+  ↓
+LightRagFlow 需要 embedding 時呼叫 LineFlowIQ Embedding Proxy
+  ↓
+LineFlowIQ Embedding Proxy 呼叫 OpenAI Embeddings API
+  ↓
+Hermes Agent 查詢時呼叫 LineFlowIQ Retrieval Tools / MCP Tools
+  ↓
+LineFlowIQ Gateway 檢查 Retrieval Scope 後查 LightRagFlow</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-2">
+      <div class="section-title"><div class="num">1</div><h2>1. 第 11 單元與第 9 / 10 單元的邊界</h2></div>
+      <div class="section-body">
+<h3>1.1 第 9 單元</h3>
+<p>第 9 是正式工作流與業務事件資料模型：</p>
+<pre><code class="language-text">Entity
+Entity Schema
+Business Event
+Event Schema
+Workflow Run Event
+Entity Update Operation</code></pre>
+<h3>1.2 第 10 單元</h3>
+<p>第 10 是 LINE 群 C Layer 記憶：</p>
+<pre><code class="language-text">LINE group chunk
+C Layer entity
+C Layer relation
+C Layer event
+event.facts
+Domain Profile
+KG / Timeline 查詢</code></pre>
+<h3>1.3 第 11 單元</h3>
+<p>第 11 是文件知識庫：</p>
+<pre><code class="language-text">Document Knowledge Space
+Uploaded File
+Ingestion Job
+LightRagFlow document processing
+Embedding Proxy
+Knowledge Retrieval Gateway
+Document search / retrieval</code></pre>
+<p>第 11 不做：</p>
+<pre><code class="language-text">不做 Business Event
+不做 Entity Schema
+不做 C Layer 四元組
+不做 LINE 群 KG
+不做 Timeline
+不解析圖片與表格結構
+不自己建立向量索引</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-3">
+      <div class="section-title"><div class="num">2</div><h2>2. LightRagFlow 的定位</h2></div>
+      <div class="section-body">
+<p>LightRagFlow 是 LineFlowIQ 使用的文件 RAG engine。</p>
+<p>它來自 RAGFlow 的變形，但只保留 LineFlowIQ 需要的能力：</p>
+<pre><code class="language-text">document parsing
+chunking
+embedding request integration
+BM25
+vector / hybrid retrieval
+chunk storage
+document ingestion status
+chunk count
+retrieval API</code></pre>
+<p>與原始 RAGFlow 相比，本系統定位為：</p>
+<pre><code class="language-text">減少不需要的模組
+降低 CPU / RAM 消耗
+使用 Infinity，不使用 Elasticsearch
+只服務 LineFlowIQ 文件知識庫場景</code></pre>
+<p>注意：</p>
+<pre><code class="language-text">LightRagFlow 的實際 API、狀態回傳、job id、document id、chunk 統計欄位，
+需以 LineFlowIQ 內部實作為準。</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-4">
+      <div class="section-title"><div class="num">3</div><h2>3. 支援文件類型與解析限制</h2></div>
+      <div class="section-body">
+<p>LineFlowIQ 後台 Document Knowledge Space 支援上傳：</p>
+<pre><code class="language-text">PDF
+DOCX
+XLSX
+CSV
+TXT</code></pre>
+<p>處理原則：</p>
+<pre><code class="language-text">LineFlowIQ 不解析內容
+LineFlowIQ 不抽取表格結構
+LineFlowIQ 不做 OCR
+LineFlowIQ 不解析 PDF 圖片
+LineFlowIQ 只把檔案交給 LightRagFlow</code></pre>
+<p>PDF 限制：</p>
+<pre><code class="language-text">PDF 只辨識文字
+不辨識圖片
+不辨識表格結構
+掃描圖像 PDF 若沒有文字層，第一版不處理</code></pre>
+<p>DOCX / XLSX / CSV / TXT：</p>
+<pre><code class="language-text">直接交給 LightRagFlow
+由 LightRagFlow 負責 parsing / chunking
+LineFlowIQ 不預處理內容</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-5">
+      <div class="section-title"><div class="num">4</div><h2>4. LineFlowIQ 的責任</h2></div>
+      <div class="section-body">
+<p>LineFlowIQ 負責：</p>
+<pre><code class="language-text">建立 Document Knowledge Space
+管理檔案上傳
+建立 document_knowledge_files
+建立 document_knowledge_ingestion_jobs
+把檔案送給 LightRagFlow
+顯示文件處理狀態
+顯示 chunk 數量
+管理 ingestion job history
+管理知識庫權限
+管理 Retrieval Scope
+提供 Knowledge Retrieval Gateway / Tool Gateway
+提供 Embedding Proxy
+記錄 retrieval logs / embedding usage</code></pre>
+<p>LineFlowIQ 不負責：</p>
+<pre><code class="language-text">文件內容解析
+chunking
+embedding 計算
+BM25
+vector index
+hybrid ranking
+LightRagFlow 內部 retrieval ranking</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-6">
+      <div class="section-title"><div class="num">5</div><h2>5. LightRagFlow 的責任</h2></div>
+      <div class="section-body">
+<p>LightRagFlow 負責：</p>
+<pre><code class="language-text">接收 LineFlowIQ 傳來的檔案
+解析文字
+切 chunk
+需要 embedding 時呼叫 LineFlowIQ Embedding Proxy
+建立 BM25 / vector / hybrid retrieval index
+保存 chunk
+回傳 ingestion 狀態
+回傳 chunk_count
+提供 retrieval API</code></pre>
+<p>LightRagFlow 不應直接：</p>
+<pre><code class="language-text">持有 OpenAI API key
+直接呼叫 OpenAI
+繞過 LineFlowIQ 權限查資料
+直接暴露給 Hermes 或前端任意查詢</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-7">
+      <div class="section-title"><div class="num">6</div><h2>6. 文件上傳與 Ingestion 流程</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">後台建立 Document Knowledge Space
+  ↓
+使用者上傳 PDF / DOCX / XLSX / CSV / TXT
+  ↓
+LineFlowIQ 建立 document_knowledge_files
+  ↓
+LineFlowIQ 建立 document_knowledge_ingestion_jobs
+  ↓
+LineFlowIQ 將檔案送給 LightRagFlow
+  ↓
+LightRagFlow parsing / chunking / BM25 / indexing
+  ↓
+LightRagFlow 需要 embedding 時
+  ↓
+呼叫 LineFlowIQ Embedding Proxy
+  ↓
+LineFlowIQ 呼叫 OpenAI Embeddings API
+  ↓
+回傳 embedding 給 LightRagFlow
+  ↓
+LightRagFlow 完成 indexing
+  ↓
+LineFlowIQ polling / callback 更新 ingestion job 與 file 狀態</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-8">
+      <div class="section-title"><div class="num">7</div><h2>7. Document Knowledge Space</h2></div>
+      <div class="section-body">
+<p>Document Knowledge Space 是後台中的文件知識庫區。</p>
+<p>例如：</p>
+<pre><code class="language-text">公司 SOP
+產品手冊
+FAQ
+合約範本
+報價規則
+客服話術
+教育訓練文件
+政府法規或權益文件</code></pre>
+<p>後台列表顯示：</p>
+<pre><code class="language-text">知識庫名稱
+描述
+文件數量
+處理中數量
+完成數量
+失敗數量
+總 chunk 數
+最後更新時間
+狀態</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-9">
+      <div class="section-title"><div class="num">8</div><h2>8. document_knowledge_files</h2></div>
+      <div class="section-body">
+<p><code>document_knowledge_files</code> 記錄上傳的原始檔案與最新狀態。</p>
+<p>建議欄位：</p>
+<pre><code class="language-text">id
+knowledge_space_id
+original_filename
+file_type
+file_size
+storage_path
+light_ragflow_document_id
+ingestion_status
+chunk_count
+last_ingestion_job_id
+error_message
+uploaded_by_user_id
+uploaded_at
+indexed_at
+created_at
+updated_at</code></pre>
+<p><code>ingestion_status</code> 建議值：</p>
+<pre><code class="language-text">uploaded
+submitted_to_lightragflow
+processing
+indexed
+failed
+deleted
+disabled</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-10">
+      <div class="section-title"><div class="num">9</div><h2>9. document_knowledge_ingestion_jobs</h2></div>
+      <div class="section-body">
+<p><code>document_knowledge_ingestion_jobs</code> 是正式保留的資料表。</p>
+<p>它記錄每一次送 LightRagFlow 處理的歷史。</p>
+<p>保留它的原因：</p>
+<pre><code class="language-text">支援重試
+保留錯誤歷程
+追蹤處理耗時
+支援批次上傳
+對應 LightRagFlow job id
+記錄 chunk 統計
+保留失敗原因
+支援 reindex</code></pre>
+<p>建議欄位：</p>
+<pre><code class="language-text">id
+knowledge_space_id
+file_id
+light_ragflow_job_id
+light_ragflow_document_id
+job_type
+status
+stage
+attempt_count
+chunk_count
+error_code
+error_message
+request_payload_json
+result_json
+started_at
+completed_at
+created_at
+updated_at</code></pre>
+<p><code>job_type</code> 建議值：</p>
+<pre><code class="language-text">upload_index
+reindex
+delete_index
+refresh_metadata</code></pre>
+<p><code>status</code> 建議值：</p>
+<pre><code class="language-text">pending
+submitted
+processing
+indexed
+failed
+cancelled</code></pre>
+<p><code>stage</code> 建議值：</p>
+<pre><code class="language-text">uploading
+parsing
+chunking
+embedding
+indexing
+completed</code></pre>
+<p>注意：</p>
+<pre><code class="language-text">若 LightRagFlow 無法回傳細階段，stage 可先使用粗略值。
+不要假設 LightRagFlow 一定有完整 stage API。</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-11">
+      <div class="section-title"><div class="num">10</div><h2>10. Embedding Proxy</h2></div>
+      <div class="section-body">
+<h3>10.1 定位</h3>
+<p>LightRagFlow 不直接呼叫 OpenAI Embeddings API。</p>
+<p>Embedding request 應走：</p>
+<pre><code class="language-text">LightRagFlow
+  ↓
+LineFlowIQ Embedding Proxy
+  ↓
+OpenAI Embeddings API</code></pre>
+<h3>10.2 Embedding Proxy 責任</h3>
+<pre><code class="language-text">OpenAI API key 管理
+provider / model 設定
+request logging
+token / usage 記錄
+rate limit
+retry policy
+error handling
+cost tracking
+embedding model 切換</code></pre>
+<h3>10.3 建議資料表：embedding_proxy_requests</h3>
+<pre><code class="language-text">id
+source_system
+request_type
+model
+input_count
+input_token_count
+status
+error_code
+error_message
+duration_ms
+usage_json
+created_at</code></pre>
+<p><code>source_system</code> 第一版主要是：</p>
+<pre><code class="language-text">lightragflow</code></pre>
+<p>未來若 Hermes 或其他模組也需要 embedding，可以同樣走 proxy，但第 11 第一版只聚焦 LightRagFlow ingestion / retrieval 所需 embedding。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-12">
+      <div class="section-title"><div class="num">11</div><h2>11. Agent 查詢必須經 Hermes</h2></div>
+      <div class="section-body">
+<p>先前曾簡化成「文件查詢不經 Hermes」，這需要修正。</p>
+<p>正式定案：</p>
+<pre><code class="language-text">只要是 Agent 問答，就經 Hermes。
+Hermes 負責理解問題、決定查詢策略、呼叫工具、整合答案。
+Hermes 不直接查 DB / LightRagFlow / C Layer graph。
+Hermes 只能透過 LineFlowIQ 受控 Retrieval Tools / MCP Tools 查資料。</code></pre>
+<p>使用者查文件知識庫時：</p>
+<pre><code class="language-text">使用者發問
+  ↓
+LineFlowIQ 建立 Query Session / Retrieval Scope
+  ↓
+LineFlowIQ 呼叫 Hermes，附 allowed tools 與 allowed scope
+  ↓
+Hermes 呼叫 search_document_knowledge tool
+  ↓
+LineFlowIQ Knowledge Retrieval Gateway 檢查 scope
+  ↓
+呼叫 LightRagFlow Retrieval API
+  ↓
+回傳 chunks / source refs / scores 給 Hermes
+  ↓
+Hermes 組合回答</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-13">
+      <div class="section-title"><div class="num">12</div><h2>12. Retrieval Scope 與 Query Session</h2></div>
+      <div class="section-body">
+<p>第 9 / 10 / 11 都可能被查詢：</p>
+<pre><code class="language-text">第 9：Business Event / Entity
+第 10：LINE 群 C Layer memory / timeline / facts
+第 11：Document Knowledge</code></pre>
+<p>因此 LineFlowIQ 需要在每次 Agent 查詢前建立 Retrieval Scope。</p>
+<h3>12.1 Query Session</h3>
+<pre><code class="language-text">query_sessions
+  id
+  user_id
+  entry_surface
+  query_text
+  query_mode
+  status
+  created_at
+  completed_at</code></pre>
+<h3>12.2 Retrieval Scope</h3>
+<pre><code class="language-text">query_retrieval_scopes
+  id
+  query_session_id
+  allowed_sources_json
+  allowed_tools_json
+  time_range_json
+  max_results
+  scope_token_hash
+  expires_at
+  created_at</code></pre>
+<p>範例：客服只查文件知識庫</p>
+<pre><code class="language-json">{
+  &quot;query_session_id&quot;: &quot;qs_001&quot;,
+  &quot;user_id&quot;: &quot;user_support_001&quot;,
+  &quot;entry_surface&quot;: &quot;line&quot;,
+  &quot;allowed_sources&quot;: [
+    {
+      &quot;source_type&quot;: &quot;document_knowledge&quot;,
+      &quot;space_ids&quot;: [&quot;faq&quot;, &quot;product_manual&quot;],
+      &quot;permissions&quot;: [&quot;search&quot;, &quot;read_source_summary&quot;]
+    }
+  ],
+  &quot;allowed_tools&quot;: [&quot;search_document_knowledge&quot;],
+  &quot;max_results&quot;: 8
+}</code></pre>
+<p>範例：主管查三個 LINE 群與專案文件</p>
+<pre><code class="language-json">{
+  &quot;query_session_id&quot;: &quot;qs_002&quot;,
+  &quot;user_id&quot;: &quot;manager_001&quot;,
+  &quot;entry_surface&quot;: &quot;liff&quot;,
+  &quot;allowed_sources&quot;: [
+    {
+      &quot;source_type&quot;: &quot;line_group_c_layer&quot;,
+      &quot;kb_ids&quot;: [&quot;grp_sales_a&quot;, &quot;grp_real_estate_b&quot;, &quot;grp_project_c&quot;],
+      &quot;permissions&quot;: [&quot;search&quot;, &quot;timeline&quot;, &quot;summary&quot;]
+    },
+    {
+      &quot;source_type&quot;: &quot;document_knowledge&quot;,
+      &quot;space_ids&quot;: [&quot;project_docs&quot;],
+      &quot;permissions&quot;: [&quot;search&quot;]
+    }
+  ],
+  &quot;allowed_tools&quot;: [
+    &quot;search_line_group_memory&quot;,
+    &quot;get_line_group_timeline&quot;,
+    &quot;search_document_knowledge&quot;
+  ],
+  &quot;time_range&quot;: {
+    &quot;from&quot;: &quot;2026-06-01&quot;,
+    &quot;to&quot;: &quot;2026-06-19&quot;
+  },
+  &quot;max_results&quot;: 12
+}</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-14">
+      <div class="section-title"><div class="num">13</div><h2>13. Hermes 如何知道要查哪一層</h2></div>
+      <div class="section-body">
+<p>Hermes 不應自行擴權。</p>
+<p>LineFlowIQ 先決定 scope，再讓 Hermes 在 allowed tools 中選擇工具。</p>
+<h3>13.1 UI / Rich Menu / LIFF 先限定查詢模式</h3>
+<p>例如：</p>
+<pre><code class="language-text">查文件知識庫
+查 LINE 群資訊
+查客戶事件</code></pre>
+<p>LineFlowIQ 直接設定：</p>
+<pre><code class="language-json">{
+  &quot;query_mode&quot;: &quot;document_knowledge&quot;,
+  &quot;allowed_tools&quot;: [&quot;search_document_knowledge&quot;]
+}</code></pre>
+<h3>13.2 使用者在 UI 選擇來源</h3>
+<p>例如主管勾選：</p>
+<pre><code class="language-text">LINE 群 A
+LINE 群 B
+LINE 群 C</code></pre>
+<p>LineFlowIQ 建立 scope：</p>
+<pre><code class="language-json">{
+  &quot;source_type&quot;: &quot;line_group_c_layer&quot;,
+  &quot;kb_ids&quot;: [&quot;grp_a&quot;, &quot;grp_b&quot;, &quot;grp_c&quot;]
+}</code></pre>
+<h3>13.3 Hermes 在 allowed scope 內自行選工具</h3>
+<p>若使用者問：</p>
+<pre><code class="language-text">這個案子最近有什麼進度？</code></pre>
+<p>Hermes 可以在已授權工具中選：</p>
+<pre><code class="language-text">search_line_group_memory
+get_line_group_timeline
+search_document_knowledge
+search_business_events</code></pre>
+<p>但 tool gateway 仍會在 server side 檢查 scope。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-15">
+      <div class="section-title"><div class="num">14</div><h2>14. Knowledge Retrieval Gateway / Tool Gateway</h2></div>
+      <div class="section-body">
+<p>Hermes 不直接打 LightRagFlow。</p>
+<p>它呼叫 LineFlowIQ 暴露的 Retrieval Tools。</p>
+<p>第 11 相關工具：</p>
+<pre><code class="language-text">search_document_knowledge
+get_document_chunks
+get_document_source
+list_document_knowledge_spaces</code></pre>
+<p>第 10 相關工具：</p>
+<pre><code class="language-text">search_line_group_memory
+get_line_group_timeline
+get_entity_timeline_in_group
+search_line_group_facts
+summarize_line_group_progress</code></pre>
+<p>第 9 相關工具：</p>
+<pre><code class="language-text">search_business_events
+get_entity_profile
+get_entity_business_events
+search_event_by_schema_fields</code></pre>
+<p>Tool Gateway 負責：</p>
+<pre><code class="language-text">驗證 scope token
+檢查 user permission
+檢查 allowed_tools
+檢查 allowed_sources
+檢查 kb_id / knowledge_space_id / event_type 是否被授權
+呼叫對應資料來源
+回傳 source-backed results
+記錄 query_tool_calls</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-16">
+      <div class="section-title"><div class="num">15</div><h2>15. MCP 或 Hermes Tool Adapter</h2></div>
+      <div class="section-body">
+<p>理想形式：</p>
+<pre><code class="language-text">Hermes
+  ↓ MCP
+LineFlowIQ Retrieval MCP Server
+  ↓
+Knowledge Retrieval Gateway
+  ↓
+LightRagFlow / C Layer / Business Event DB</code></pre>
+<p>但這裡要保留驗證點：</p>
+<pre><code class="language-text">Hermes 是否原生支援 MCP client / MCP tool call，
+需以 Hermes 實作或文件確認。</code></pre>
+<p>若 Hermes 暫時不支援 MCP，第一版可用：</p>
+<pre><code class="language-text">Hermes
+  ↓ Hermes Tool API / HTTP Tool Adapter
+LineFlowIQ Retrieval Tool Gateway</code></pre>
+<p>不管協定是 MCP 還是 HTTP Tool Adapter，邊界不變：</p>
+<pre><code class="language-text">Hermes 選工具與組答案
+LineFlowIQ 控 scope 與執行工具
+資料來源藏在 Gateway 後方</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-17">
+      <div class="section-title"><div class="num">16</div><h2>16. Retrieval Logs</h2></div>
+      <div class="section-body">
+<p>建議保留：</p>
+<pre><code class="language-text">query_tool_calls
+query_source_refs
+knowledge_retrieval_logs</code></pre>
+<h3>query_tool_calls</h3>
+<pre><code class="language-text">id
+query_session_id
+tool_name
+source_type
+source_ids_json
+status
+input_summary
+output_summary
+duration_ms
+created_at</code></pre>
+<h3>query_source_refs</h3>
+<pre><code class="language-text">id
+query_session_id
+source_type
+source_id
+source_ref_json
+created_at</code></pre>
+<h3>knowledge_retrieval_logs</h3>
+<pre><code class="language-text">id
+query_session_id
+knowledge_space_id
+query_text
+result_count
+top_score
+duration_ms
+status
+created_at</code></pre>
+<p>用途：</p>
+<pre><code class="language-text">追蹤誰問了什麼
+Hermes 查了哪些資料來源
+用了哪些 tool
+回了哪些 source
+是否有越權嘗試
+是否查到敏感資料</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-18">
+      <div class="section-title"><div class="num">17</div><h2>17. 第 11 建議資料表總覽</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">document_knowledge_spaces
+document_knowledge_files
+document_knowledge_ingestion_jobs
+embedding_proxy_requests
+query_sessions
+query_retrieval_scopes
+query_tool_calls
+query_source_refs
+knowledge_retrieval_logs</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-19">
+      <div class="section-title"><div class="num">18</div><h2>18. 後台畫面</h2></div>
+      <div class="section-body">
+<h3>18.1 Knowledge Space List</h3>
+<pre><code class="language-text">知識庫名稱
+描述
+文件數
+處理中數
+成功數
+失敗數
+總 chunk 數
+最後更新時間
+狀態</code></pre>
+<h3>18.2 File List</h3>
+<pre><code class="language-text">檔名
+檔案格式
+檔案大小
+目前狀態
+chunk 數
+最後一次 ingestion job 狀態
+錯誤訊息
+上傳時間
+完成時間</code></pre>
+<h3>18.3 File Detail</h3>
+<pre><code class="language-text">檔案基本資料
+LightRagFlow document id
+目前 ingestion status
+chunk count
+最近一次錯誤
+ingestion history</code></pre>
+<h3>18.4 Ingestion Job History</h3>
+<pre><code class="language-text">第 1 次處理：failed，原因是格式錯誤
+第 2 次處理：indexed，產生 128 chunks
+第 3 次 reindex：processing</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-20">
+      <div class="section-title"><div class="num">19</div><h2>19. 權限原則</h2></div>
+      <div class="section-body">
+<p>雖然不是多租戶系統，但仍有公司內部權限。</p>
+<p>權限可依：</p>
+<pre><code class="language-text">user role
+department
+entry surface
+knowledge space
+LINE group kb_id
+Business Event type
+source sensitivity
+query mode</code></pre>
+<p>原則：</p>
+<pre><code class="language-text">客服可能只查 FAQ / 產品手冊
+主管可能查指定 LINE 群與專案文件
+老闆可查更廣範圍
+Hermes 只能在 LineFlowIQ 給定 scope 內查
+Tool Gateway 做 server-side permission check</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-21">
+      <div class="section-title"><div class="num">20</div><h2>20. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>第 11 是文件知識庫與 RAG 整合層。</li>
+<li>LineFlowIQ 不自己解析文件、不自己 chunk、不自己 embedding、不自己 BM25。</li>
+<li>文件解析、chunking、BM25、indexing、retrieval 由 LightRagFlow 處理。</li>
+<li>LightRagFlow 是 RAGFlow 的內部變形版本，使用 Infinity，不使用 Elasticsearch。</li>
+<li>後台支援 Document Knowledge Space。</li>
+<li>支援上傳 PDF / DOCX / XLSX / CSV / TXT。</li>
+<li>PDF 第一版只辨識文字，不辨識圖片與表格結構。</li>
+<li>LineFlowIQ 保留 <code>document_knowledge_ingestion_jobs</code>，追蹤每次文件處理歷史。</li>
+<li>LightRagFlow 不直接呼叫 OpenAI，embedding 走 LineFlowIQ Embedding Proxy。</li>
+<li>只要是 Agent 問答，就經 Hermes。</li>
+<li>Hermes 不直接查 LightRagFlow、DB 或 C Layer graph。</li>
+<li>Hermes 透過 LineFlowIQ Retrieval Tools / MCP Tools 查資料。</li>
+<li>LineFlowIQ 先建立 Query Session 與 Retrieval Scope。</li>
+<li>Hermes 可以在 allowed tools 內選工具，但不能擴大 scope。</li>
+<li>Tool Gateway 必須 server-side 驗證 allowed_sources、allowed_tools、kb_id、knowledge_space_id、event_type。</li>
+<li>第 9 / 10 / 11 的查詢能力統一掛在 Retrieval Tool Gateway 後方。</li>
+<li>Retrieval logs 要記錄工具呼叫、來源引用、耗時與結果數。</li>
+<li>MCP 是理想協定，但 Hermes 是否支援 MCP client 需另行驗證；若尚未支援，可先走 HTTP Tool Adapter。</li>
+</ol>
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 11。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>

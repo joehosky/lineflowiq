@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 4. Pending Interaction</title>
+  <style>
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 04</div>
+      <h1>4. Pending Interaction</h1>
+      <p class="lead">本頁整理 Pending Interaction 如何承接 Temporal 的等待能力，讓掃碼、填表、上傳、審批、補資料與 LIFF 結果頁都能以 token、身份、權限與狀態方式被 LineFlowIQ 管理。</p>
+      <div class="badge-line"><span class="mini-badge">Human-in-the-loop</span><span class="mini-badge">LIFF</span><span class="mini-badge">Signal / Update</span><span class="mini-badge">Workflow Result Page</span></div>
+      <div class="notice">本文件是「4. Pending Interaction」的架構總結。Temporal 負責等待與流程繼續，LineFlowIQ 負責 LINE / LIFF 入口、token、權限、提交驗證與結果呈現。</div>
+      <nav class="toc"><a href="#sec-0">0. 本單元一句話</a><a href="#sec-1">1. Pending Interaction 解決什麼問題</a><a href="#sec-2">2. Pending Interaction 與 Command Session 的關係</a><a href="#sec-3">3. Pending Interaction 類型</a><a href="#sec-4">4. Pending Interaction 狀態機</a><a href="#sec-5">5. Pending Interaction 建立流程</a><a href="#sec-6">6. LIFF Route 設計</a><a href="#sec-7">7. Token 安全設計</a><a href="#sec-8">8. 提交流程</a><a href="#sec-9">9. Signal vs Update 在 Pending 裡的使用</a><a href="#sec-10">10. 多次 Human-in-the-loop</a><a href="#sec-11">11. LIFF Result Page 與長任務</a><a href="#sec-12">12. Pending Interaction 與 LINE Push 成本</a><a href="#sec-13">13. Pending Interaction Template</a><a href="#sec-14">14. Pending Interaction 資料表</a><a href="#sec-15">15. API 概念</a><a href="#sec-16">16. 後台可查詢能力</a><a href="#sec-17">17. 本單元最終結論</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>Pending Interaction 是 LineFlowIQ 管理 human-in-the-loop 的通用能力。Temporal Workflow 負責等待，LineFlowIQ 負責 LINE / LIFF 入口、身份、權限、token、表單、結果頁與提交驗證。</strong></p>
+<pre><code class="language-text">Temporal Workflow
+  ↓
+CreatePendingInteractionActivity
+  ↓
+LineFlowIQ 建立 pending_interaction
+  ↓
+LINE / LIFF 顯示給使用者
+  ↓
+使用者提交 / 審批 / 補資料 / 查看結果
+  ↓
+LineFlowIQ 驗證 token + identity + permission
+  ↓
+Workflow Gateway Signal / Update
+  ↓
+Temporal Workflow 繼續
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-1">
+      <div class="section-title"><div class="num">1</div><h2>1. Pending Interaction 解決什麼問題</h2></div>
+      <div class="section-body">
+<p>Temporal 可以等待 signal，但它不應該自己處理 LINE UI、LIFF 表單、身份驗證與權限。</p>
+<p>Pending Interaction 補上這層：</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>問題</th>
+  <th>Pending Interaction 負責</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>使用者要掃 QR code</td>
+  <td>建立 scan_qr pending，產生 LIFF link</td>
+</tr>
+<tr>
+  <td>使用者要填表</td>
+  <td>建立 fill_form pending，渲染表單</td>
+</tr>
+<tr>
+  <td>使用者要上傳照片 / 檔案</td>
+  <td>建立 upload_file pending，處理上傳</td>
+</tr>
+<tr>
+  <td>主管要審批</td>
+  <td>建立 approve_request pending，檢查角色</td>
+</tr>
+<tr>
+  <td>workflow 要等待結果頁</td>
+  <td>建立 workflow_result_page，顯示進度與結果</td>
+</tr>
+<tr>
+  <td>提交可能重複</td>
+  <td>檢查 duplicate / idempotency</td>
+</tr>
+<tr>
+  <td>表單可能過期</td>
+  <td>檢查 expires_at</td>
+</tr>
+<tr>
+  <td>Flex link 被轉傳</td>
+  <td>檢查 token + lineUserId + role</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-2">
+      <div class="section-title"><div class="num">2</div><h2>2. Pending Interaction 與 Command Session 的關係</h2></div>
+      <div class="section-body">
+<p>Pending Interaction 不等於 Command Session。</p>
+<pre><code class="language-text">Command Session
+  = 使用者目前在 LINE / LIFF 的互動狀態
+
+Pending Interaction
+  = workflow 等待某個人或頁面回覆的一個待辦單位
+
+Temporal Workflow
+  = 真正長流程狀態
+</code></pre>
+<p>可能關係：</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>關係</th>
+  <th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Command Session 建立後啟動 workflow</td>
+  <td>使用者從 Rich Menu 啟動維修回報</td>
+</tr>
+<tr>
+  <td>Workflow 建立 Pending Interaction</td>
+  <td>等使用者補照片</td>
+</tr>
+<tr>
+  <td>Pending Interaction 由新的 Command Session 回覆</td>
+  <td>主管從另一個 LINE 卡片審批</td>
+</tr>
+<tr>
+  <td>Command Session 已過期，Pending 還有效</td>
+  <td>主管隔天才審批</td>
+</tr>
+<tr>
+  <td>Workflow 完成後，Pending 變 completed / expired</td>
+  <td>結果已寫入 workflow_result</td>
+</tr>
+</tbody>
+</table></div>
+<p>因此 Pending Interaction 必須能獨立存在，不依賴目前 active Command Session。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-3">
+      <div class="section-title"><div class="num">3</div><h2>3. Pending Interaction 類型</h2></div>
+      <div class="section-body">
+<h3>3.1 輸入型</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>類型</th>
+  <th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>scan_qr</code></td>
+  <td>掃 QR code / 防偽碼 / 票券</td>
+</tr>
+<tr>
+  <td><code>upload_file</code></td>
+  <td>上傳發票、附件、報表</td>
+</tr>
+<tr>
+  <td><code>take_photo</code></td>
+  <td>拍照回報、維修照片、商品照片</td>
+</tr>
+<tr>
+  <td><code>fill_form</code></td>
+  <td>LIFF 表單填寫</td>
+</tr>
+<tr>
+  <td><code>enter_text</code></td>
+  <td>文字補資料</td>
+</tr>
+<tr>
+  <td><code>voice_report</code></td>
+  <td>語音回報後轉文字抽取</td>
+</tr>
+<tr>
+  <td><code>share_location</code></td>
+  <td>分享定位</td>
+</tr>
+<tr>
+  <td><code>choose_option</code></td>
+  <td>選項選擇</td>
+</tr>
+<tr>
+  <td><code>confirm_action</code></td>
+  <td>確認送出 / 確認執行</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.2 審批型</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>類型</th>
+  <th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>approve_request</code></td>
+  <td>主管同意 / 拒絕</td>
+</tr>
+<tr>
+  <td><code>review_result</code></td>
+  <td>人工複核 AI 結果</td>
+</tr>
+<tr>
+  <td><code>request_revision</code></td>
+  <td>要求修改 / 補資料</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.3 結果頁型</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>類型</th>
+  <th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>workflow_result_page</code></td>
+  <td>顯示長任務進度與結果</td>
+</tr>
+<tr>
+  <td><code>report_result_page</code></td>
+  <td>顯示報表生成結果</td>
+</tr>
+<tr>
+  <td><code>agent_result_page</code></td>
+  <td>顯示複雜 Hermes 任務結果</td>
+</tr>
+</tbody>
+</table></div>
+<p>結果頁型 pending 不一定等待使用者輸入，而是提供 workflow run 的安全查看入口。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-4">
+      <div class="section-title"><div class="num">4</div><h2>4. Pending Interaction 狀態機</h2></div>
+      <div class="section-body">
+<p>建議狀態：</p>
+<pre><code class="language-text">created
+waiting
+opened
+submitted
+processing
+completed
+expired
+cancelled
+failed
+revoked
+</code></pre>
+<h3>狀態說明</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>狀態</th>
+  <th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>created</code></td>
+  <td>已建立，但尚未發送或展示</td>
+</tr>
+<tr>
+  <td><code>waiting</code></td>
+  <td>等待使用者打開或提交</td>
+</tr>
+<tr>
+  <td><code>opened</code></td>
+  <td>使用者已打開 LIFF / 點擊連結</td>
+</tr>
+<tr>
+  <td><code>submitted</code></td>
+  <td>使用者已提交</td>
+</tr>
+<tr>
+  <td><code>processing</code></td>
+  <td>LineFlowIQ 正在驗證 / signal workflow</td>
+</tr>
+<tr>
+  <td><code>completed</code></td>
+  <td>workflow 接受並處理完成</td>
+</tr>
+<tr>
+  <td><code>expired</code></td>
+  <td>超過 expires_at</td>
+</tr>
+<tr>
+  <td><code>cancelled</code></td>
+  <td>使用者或系統取消</td>
+</tr>
+<tr>
+  <td><code>failed</code></td>
+  <td>提交或 signal 失敗</td>
+</tr>
+<tr>
+  <td><code>revoked</code></td>
+  <td>token 被撤銷，例如權限異常</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-5">
+      <div class="section-title"><div class="num">5</div><h2>5. Pending Interaction 建立流程</h2></div>
+      <div class="section-body">
+<p>以維修回報要求補照片為例：</p>
+<pre><code class="language-text">Temporal Workflow
+  ↓
+CreatePendingInteractionActivity(type = take_photo)
+  ↓
+LineFlowIQ 建立 pending_interaction
+  ↓
+產生 pending token
+  ↓
+產生 LIFF URL：/p/:token
+  ↓
+LineSendMessageActivity 發 LINE Flex
+  ↓
+Workflow 等待 PhotoSubmitted signal / update
+</code></pre>
+<p>CreatePendingInteractionActivity input：</p>
+<pre><code class="language-json">{
+  &quot;tenantId&quot;: &quot;t001&quot;,
+  &quot;workflowRunId&quot;: &quot;wfr_01J...&quot;,
+  &quot;temporalWorkflowId&quot;: &quot;lfq.t001.repair_report.wfr_01J...&quot;,
+  &quot;type&quot;: &quot;take_photo&quot;,
+  &quot;templateKey&quot;: &quot;repair_photo_upload_v1&quot;,
+  &quot;assignee&quot;: {
+    &quot;lineUserId&quot;: &quot;Uxxx&quot;,
+    &quot;userId&quot;: &quot;user_001&quot;,
+    &quot;role&quot;: &quot;technician&quot;
+  },
+  &quot;expiresAt&quot;: &quot;2026-06-20T18:00:00+08:00&quot;,
+  &quot;context&quot;: {
+    &quot;repairTicketId&quot;: &quot;rt_001&quot;
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-6">
+      <div class="section-title"><div class="num">6</div><h2>6. LIFF Route 設計</h2></div>
+      <div class="section-body">
+<p>建議保留兩類 route：</p>
+<pre><code class="language-text">/p/:token
+  Pending Interaction input page
+  例如掃碼、填表、上傳、審批
+
+/w/result?t=:token
+  Workflow Result Page
+  例如報表進度、AI 結果、長任務結果
+</code></pre>
+<p>也可以統一用 <code>/p/:token</code>，把 <code>workflow_result_page</code> 當 pending renderer 的一種。<br />
+但若未來報表結果頁會很常用，建議獨立 <code>/w/result</code>，語意更清楚。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-7">
+      <div class="section-title"><div class="num">7</div><h2>7. Token 安全設計</h2></div>
+      <div class="section-body">
+<p>不要把 <code>workflowRunId</code>、<code>pendingInteractionId</code> 直接放在 URL。</p>
+<p>建議：</p>
+<pre><code class="language-text">https://liff.line.me/{liffId}/p/{pendingToken}
+https://liff.line.me/{liffId}/w/result?t={workflowResultToken}
+</code></pre>
+<p>token 原則：</p>
+<pre><code class="language-text">不可猜測
+只存 hash
+可設定 expires_at
+可綁定 lineUserId / userId / role
+可撤銷
+可限制使用次數
+可記錄 opened / submitted / last_used_at
+</code></pre>
+<h3>token 不是權限本身</h3>
+<p>Token 只是定位 pending / workflow run 的入口。真正權限必須重新驗證：</p>
+<pre><code class="language-text">LIFF identity
+LineFlowIQ user binding
+tenant
+role
+permissionProfile
+workflow permission
+pending assignee
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-8">
+      <div class="section-title"><div class="num">8</div><h2>8. 提交流程</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">LIFF /p/:token submit
+  ↓
+LineFlowIQ Pending Interaction API
+  ↓
+驗證 token hash
+  ↓
+驗證 tenant / channel / lineUserId / userId / role
+  ↓
+檢查 pending status 是否 waiting / opened
+  ↓
+檢查 expires_at
+  ↓
+檢查 duplicate / idempotencyKey
+  ↓
+驗證 payload schema
+  ↓
+寫 pending_interactions.result_json
+  ↓
+狀態改為 submitted / processing
+  ↓
+Workflow Gateway Signal 或 Update
+  ↓
+Temporal Workflow 繼續
+  ↓
+LineFlowIQ 回傳提交成功 / 已接收 / 錯誤
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-9">
+      <div class="section-title"><div class="num">9</div><h2>9. Signal vs Update 在 Pending 裡的使用</h2></div>
+      <div class="section-body">
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>場景</th>
+  <th>建議</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>掃碼結果</td>
+  <td>Signal 或 Update，若要同步驗證是否接受用 Update</td>
+</tr>
+<tr>
+  <td>一般表單</td>
+  <td>Signal 可先用；正式防重複可用 Update</td>
+</tr>
+<tr>
+  <td>主管審批</td>
+  <td>Update 較佳，需同步知道是否接受</td>
+</tr>
+<tr>
+  <td>上傳檔案</td>
+  <td>先上傳入庫，再 Signal</td>
+</tr>
+<tr>
+  <td>補資料</td>
+  <td>Signal</td>
+</tr>
+<tr>
+  <td>高價值交易確認</td>
+  <td>Update</td>
+</tr>
+<tr>
+  <td>workflow_result_page</td>
+  <td>不需要 Signal，只查狀態</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-10">
+      <div class="section-title"><div class="num">10</div><h2>10. 多次 Human-in-the-loop</h2></div>
+      <div class="section-body">
+<p>一個 workflow 可以多次建立 pending interaction。</p>
+<p>範例：維修流程</p>
+<pre><code class="language-text">1. 員工送出維修回報
+2. Workflow 建立 Pending A：補充照片
+3. 技術員在 LIFF 上傳照片
+4. Signal / Update 回 Workflow
+5. Workflow 建立 Pending B：主管審批
+6. 主管從 LINE Flex 點同意 / 拒絕
+7. Signal / Update 回 Workflow
+8. Workflow 建立 Pending C：技術員填處理結果
+9. 技術員送出結果
+10. Workflow 完成
+</code></pre>
+<p>每一個 pending 都有自己的：</p>
+<pre><code class="language-text">token
+assignee
+expires_at
+status
+result_json
+submitted_at
+completed_at
+</code></pre>
+<p>因此多次 human-in-the-loop 可以被清楚追蹤。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-11">
+      <div class="section-title"><div class="num">11</div><h2>11. LIFF Result Page 與長任務</h2></div>
+      <div class="section-body">
+<p>對於產生本週摘要、本月報表、複雜 Hermes 任務，LineFlowIQ 不應依賴 LINE reply token 等結果，也不一定要 Push Message。</p>
+<p>流程：</p>
+<pre><code class="language-text">使用者輸入：產生本月報表
+  ↓
+LineFlowIQ 判斷 intent
+  ↓
+StartWorkflow
+  ↓
+建立 workflow_result_token
+  ↓
+Reply API 回 Flex：
+    「本月報表已開始產生」
+    [查看報表進度]
+  ↓
+使用者可以繼續問其他問題
+  ↓
+Temporal Workflow 背景執行
+  ↓
+Activity 寫 workflow_progress / workflow_result
+  ↓
+使用者稍後點 Flex button
+  ↓
+LIFF /w/result?t=wrft_xxxxx
+  ↓
+看到 processing / completed / failed / timed_out
+</code></pre>
+<h3>Quick Reply 注意</h3>
+<p>Quick Reply 適合短期引導，不適合作為長期入口；長任務應以 Flex button / LIFF URI 作為主要入口。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-12">
+      <div class="section-title"><div class="num">12</div><h2>12. Pending Interaction 與 LINE Push 成本</h2></div>
+      <div class="section-body">
+<p>LineFlowIQ 應支援不同 delivery strategy：</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>模式</th>
+  <th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>reply_only</code></td>
+  <td>簡單任務，直接用 Reply API 回覆</td>
+</tr>
+<tr>
+  <td><code>reply_then_liff_result</code></td>
+  <td>用 Reply API 回 LIFF 結果頁連結，不 Push</td>
+</tr>
+<tr>
+  <td><code>liff_result_only</code></td>
+  <td>使用者已在 LIFF，結果全程在頁面顯示</td>
+</tr>
+<tr>
+  <td><code>line_push_on_complete</code></td>
+  <td>完成後 Push LINE，由客戶承擔訊息成本</td>
+</tr>
+</tbody>
+</table></div>
+<p>對複雜 Hermes / 報表任務，預設建議：</p>
+<pre><code class="language-text">reply_then_liff_result
+pushOnComplete = false
+costPolicy = avoid_push
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-13">
+      <div class="section-title"><div class="num">13</div><h2>13. Pending Interaction Template</h2></div>
+      <div class="section-body">
+<p>Pending 不應每次硬寫 UI。建議有 template。</p>
+<pre><code class="language-text">pending_interaction_templates
+  id
+  tenant_id
+  key
+  type
+  name
+  renderer
+  prompt_text
+  input_schema_key
+  output_schema_key
+  permission_policy_json
+  default_expire_minutes
+  config_json
+  enabled
+  created_at
+  updated_at
+</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;key&quot;: &quot;monthly_report_result_page_v1&quot;,
+  &quot;type&quot;: &quot;workflow_result_page&quot;,
+  &quot;renderer&quot;: &quot;liff_workflow_result&quot;,
+  &quot;defaultExpireMinutes&quot;: 10080,
+  &quot;config&quot;: {
+    &quot;showProgress&quot;: true,
+    &quot;showTimeline&quot;: true,
+    &quot;allowRefresh&quot;: true,
+    &quot;allowExport&quot;: false
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-14">
+      <div class="section-title"><div class="num">14</div><h2>14. Pending Interaction 資料表</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">pending_interactions
+  id
+  tenant_id
+  template_id
+  workflow_run_id
+  temporal_workflow_id
+  temporal_run_id
+  command_session_id
+  channel_id
+  line_user_id
+  group_id
+  actor_user_id
+  assignee_user_id
+  assignee_role
+  type
+  status
+  token_hash
+  context_json
+  result_json
+  error_json
+  expires_at
+  opened_at
+  submitted_at
+  completed_at
+  failed_at
+  cancelled_at
+  created_at
+  updated_at
+</code></pre>
+<p>建議補事件表：</p>
+<pre><code class="language-text">pending_interaction_events
+  id
+  tenant_id
+  pending_interaction_id
+  workflow_run_id
+  event_type
+  actor_user_id
+  payload_json
+  error_code
+  error_message
+  created_at
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-15">
+      <div class="section-title"><div class="num">15</div><h2>15. API 概念</h2></div>
+      <div class="section-body">
+<h3>15.1 LIFF 取得 pending</h3>
+<pre><code class="language-http">GET /api/liff/pending/:token
+</code></pre>
+<p>回傳：</p>
+<pre><code class="language-json">{
+  &quot;pendingInteractionId&quot;: &quot;pi_01J...&quot;,
+  &quot;type&quot;: &quot;fill_form&quot;,
+  &quot;status&quot;: &quot;waiting&quot;,
+  &quot;title&quot;: &quot;補充維修資料&quot;,
+  &quot;renderer&quot;: &quot;repair_form&quot;,
+  &quot;schema&quot;: {},
+  &quot;context&quot;: {}
+}
+</code></pre>
+<h3>15.2 LIFF 提交 pending</h3>
+<pre><code class="language-http">POST /api/liff/pending/:token/submit
+</code></pre>
+<p>body：</p>
+<pre><code class="language-json">{
+  &quot;idempotencyKey&quot;: &quot;submit_01J...&quot;,
+  &quot;payload&quot;: {
+    &quot;description&quot;: &quot;冷氣不冷&quot;,
+    &quot;photos&quot;: [&quot;file_001&quot;]
+  }
+}
+</code></pre>
+<h3>15.3 LIFF 查 workflow result</h3>
+<pre><code class="language-http">GET /api/liff/workflow-result?t=wrft_xxxxx
+</code></pre>
+<p>回傳：</p>
+<pre><code class="language-json">{
+  &quot;workflowRunId&quot;: &quot;wfr_01J...&quot;,
+  &quot;status&quot;: &quot;processing&quot;,
+  &quot;currentStage&quot;: &quot;正在產生摘要&quot;,
+  &quot;progress&quot;: {
+    &quot;percent&quot;: 60,
+    &quot;message&quot;: &quot;正在呼叫 Hermes&quot;
+  },
+  &quot;result&quot;: null
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-16">
+      <div class="section-title"><div class="num">16</div><h2>16. 後台可查詢能力</h2></div>
+      <div class="section-body">
+<p>後台應可查：</p>
+<pre><code class="language-text">某個 workflow run 產生過哪些 pending interactions
+哪些 pending 已逾期
+哪些主管審批尚未處理
+某個使用者待辦清單
+某個流程卡在哪個 pending
+pending 提交 payload / result / error
+pending token 是否被使用 / revoked
+</code></pre>
+<p>這些資料後續也可提供 Agent Query / 報表。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-17">
+      <div class="section-title"><div class="num">17</div><h2>17. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>Pending Interaction 是 LineFlowIQ 管理 human-in-the-loop 的通用能力。</li>
+<li>Temporal Workflow 負責等待，LineFlowIQ 負責 LINE / LIFF / token / identity / permission / submit。</li>
+<li>Pending Interaction 不等於 Command Session，也不等於 Temporal Workflow。</li>
+<li>一個 workflow 可以建立多個 pending interaction，支援多次 human-in-the-loop。</li>
+<li>LIFF submit 必須先經 LineFlowIQ 驗證，再 Signal / Update Temporal。</li>
+<li><code>workflow_result_page</code> 是 Pending Interaction 的延伸型態，用於長任務結果展示。</li>
+<li>長任務應支援 workflow result token，讓使用者稍後點 Flex card 回 LIFF 看同一個 workflow。</li>
+<li>Quick Reply 不適合作為長期入口；Flex button / LIFF URI 才是長任務查看進度的主要入口。</li>
+<li>Token 不是權限本身，仍必須驗證 LIFF identity、LineFlowIQ user、role、permissionProfile。</li>
+<li>Pending Interaction 的狀態、結果、事件必須寫入 LineFlowIQ Postgres，供後台、報表與 Agent 查詢。</li>
+</ol>
+
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 04。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>

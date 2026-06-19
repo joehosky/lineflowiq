@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 6. Temporal Worker / Activity 模組</title>
+  <style>
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 06</div>
+      <h1>6. Temporal Worker / Activity 模組</h1>
+      <p class="lead">本頁整理 LineFlowIQ Temporal Worker 如何實作 Workflow code 與 Activity code，並透過 Activity 查資料庫、呼叫 Hermes、呼叫 MCP、發 LINE、寫 Business Event / Timeline / Audit。</p>
+      <div class="badge-line"><span class="mini-badge">Worker</span><span class="mini-badge">Activity</span><span class="mini-badge">Hermes</span><span class="mini-badge">MCP</span><span class="mini-badge">Business Event</span></div>
+      <div class="notice">本文件是「6. Temporal Worker / Activity 模組」的架構總結。Workflow 負責編排；Activity 負責外部副作用與 LineFlowIQ 能力調用。</div>
+      <nav class="toc"><a href="#sec-0">0. 本單元一句話</a><a href="#sec-1">1. Worker 實作在哪裡</a><a href="#sec-2">2. Workflow 與 Activity 分工</a><a href="#sec-3">3. Activity 不應全部細分，也不應全部萬用</a><a href="#sec-4">4. 通用基礎 Activity</a><a href="#sec-5">5. 可配置型 Activity</a><a href="#sec-6">6. 業務專用 Activity</a><a href="#sec-7">7. Hermes Agent 與 LineFlowIQ / Temporal 的關係</a><a href="#sec-8">8. Hermes Gateway Client</a><a href="#sec-9">9. Model Profile</a><a href="#sec-10">10. MCP 調用策略</a><a href="#sec-11">11. Activity Idempotency</a><a href="#sec-12">12. Activity Retry / Timeout</a><a href="#sec-13">13. Worker Task Queue 規劃</a><a href="#sec-14">14. Workflow 範例：本月報表生成</a><a href="#sec-15">15. Workflow 範例：店家缺貨回報</a><a href="#sec-16">16. Workflow 範例：多次 human-in-the-loop</a><a href="#sec-17">17. Activity 回寫 LineFlowIQ Postgres</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>Temporal Workflow 負責流程編排；LineFlowIQ Temporal Worker 實作 Workflow code 與 Activity code；Activity 才真正執行查資料、呼叫 Hermes、呼叫 MCP、發 LINE、寫 Postgres 等副作用。</strong></p>
+<pre><code class="language-text">Temporal Server
+  ↓ 派發 workflow / activity task
+LineFlowIQ Temporal Worker
+  ├─ Workflows：流程順序、等待、retry、timeout、signal
+  └─ Activities：查 DB、呼叫 Hermes、發 LINE、寫資料、呼叫 MCP
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-1">
+      <div class="section-title"><div class="num">1</div><h2>1. Worker 實作在哪裡</h2></div>
+      <div class="section-body">
+<p>建議實作在 LineFlowIQ Go 專案內，作為獨立 process：</p>
+<pre><code class="language-text">code/server/cmd/temporal-worker/
+  main.go
+
+code/server/internal/workflows/
+  anti_counterfeit_scan.go
+  repair_report.go
+  inventory_shortage_report.go
+  monthly_report.go
+
+code/server/internal/activities/
+  line_activity.go
+  database_activity.go
+  hermes_activity.go
+  mcp_activity.go
+  pending_interaction_activity.go
+  workflow_progress_activity.go
+  business_event_activity.go
+  audit_activity.go
+</code></pre>
+<p>LineFlowIQ API Server 與 Temporal Worker 可以同 repo、不同 process。</p>
+<pre><code class="language-text">LineFlowIQ API Server
+  - LINE webhook
+  - LIFF API
+  - 後台 API
+  - Action Router
+  - Workflow Gateway
+
+LineFlowIQ Temporal Worker
+  - Workflow code
+  - Activity code
+  - 呼叫 LineFlowIQ services
+  - 呼叫 Hermes Agent
+  - 呼叫 MCP Gateway
+  - 寫 LineFlowIQ Postgres
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-2">
+      <div class="section-title"><div class="num">2</div><h2>2. Workflow 與 Activity 分工</h2></div>
+      <div class="section-body">
+<h3>2.1 Workflow 負責</h3>
+<pre><code class="language-text">決定流程順序
+等待 signal / update
+設定 timer / timeout
+設定 retry policy
+決定錯誤分支
+決定何時建立 pending interaction
+決定何時呼叫 Hermes / MCP / DB activity
+維持 deterministic workflow state
+</code></pre>
+<h3>2.2 Activity 負責</h3>
+<pre><code class="language-text">查 LineFlowIQ Postgres
+呼叫 LineFlowIQ service
+呼叫 Hermes Agent API
+呼叫 MCP server / external API
+發 LINE reply / push / flex
+建立 pending interaction
+寫 workflow progress
+寫 workflow result
+寫 Business Event
+寫 Timeline / KG / Audit
+</code></pre>
+<p>原則：</p>
+<pre><code class="language-text">Workflow 不直接查資料庫。
+Workflow 不直接呼叫 Hermes HTTP API。
+Workflow 不直接呼叫 LINE API。
+Workflow 不直接呼叫 MCP。
+Workflow 透過 Activity 做所有副作用。
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-3">
+      <div class="section-title"><div class="num">3</div><h2>3. Activity 不應全部細分，也不應全部萬用</h2></div>
+      <div class="section-body">
+<p>建議三層分類：</p>
+<pre><code class="language-text">A. 通用基礎 Activity
+B. 可配置型 Activity
+C. 業務專用 Activity
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-4">
+      <div class="section-title"><div class="num">4</div><h2>4. 通用基礎 Activity</h2></div>
+      <div class="section-body">
+<p>跨 workflow 可重用。</p>
+<pre><code class="language-text">LineSendMessageActivity
+CreatePendingInteractionActivity
+UpdateWorkflowProgressActivity
+WriteWorkflowResultActivity
+CallHermesActivity
+CallMCPToolActivity
+QueryDataActivity
+WriteBusinessEventActivity
+WriteTimelineEventActivity
+RecordAuditEventActivity
+</code></pre>
+<p>這些 Activity 接收受控 key / schema / policy，不接收任意未驗證資料。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-5">
+      <div class="section-title"><div class="num">5</div><h2>5. 可配置型 Activity</h2></div>
+      <div class="section-body">
+<h3>5.1 QueryDataActivity</h3>
+<p>用於常見讀取型查詢。</p>
+<p>不建議讓 workflow 傳 raw SQL，而是傳 <code>queryKey</code>。</p>
+<pre><code class="language-json">{
+  &quot;queryKey&quot;: &quot;inventory.low_stock_by_store&quot;,
+  &quot;queryVersion&quot;: &quot;v1&quot;,
+  &quot;params&quot;: {
+    &quot;storeId&quot;: &quot;store_001&quot;,
+    &quot;days&quot;: 7
+  },
+  &quot;actorContext&quot;: {
+    &quot;userId&quot;: &quot;user_001&quot;,
+    &quot;role&quot;: &quot;manager&quot;
+  }
+}
+</code></pre>
+<p>Activity 內部：</p>
+<pre><code class="language-text">檢查 queryKey 是否存在
+檢查 actor 權限
+檢查 params schema
+呼叫 LineFlowIQ Data Service / Repository
+回傳標準結果
+</code></pre>
+<p>適合：</p>
+<pre><code class="language-text">查報表資料
+查 workflow run summary
+查庫存狀態
+查客戶資料
+查 LINE 群 timeline 摘要
+</code></pre>
+<p>不適合：</p>
+<pre><code class="language-text">任意 SQL
+任意 table scan
+任意 update / delete
+</code></pre>
+<hr />
+<h3>5.2 CallHermesActivity</h3>
+<p>不要為每個 prompt 建立 Activity。<br />
+應用同一個 <code>CallHermesActivity</code>，透過 profile key 控制任務。</p>
+<pre><code class="language-json">{
+  &quot;taskType&quot;: &quot;extract_inventory_report&quot;,
+  &quot;modelProfileKey&quot;: &quot;fast_extract&quot;,
+  &quot;agentProfileKey&quot;: &quot;store_inventory_agent&quot;,
+  &quot;systemPromptKey&quot;: &quot;inventory_extract_v1&quot;,
+  &quot;toolsetProfileKey&quot;: &quot;inventory_readonly_tools_v1&quot;,
+  &quot;outputSchemaKey&quot;: &quot;inventory_extraction_result_v1&quot;,
+  &quot;contextRefs&quot;: {
+    &quot;tenantId&quot;: &quot;t001&quot;,
+    &quot;storeId&quot;: &quot;store_001&quot;,
+    &quot;workflowRunId&quot;: &quot;wfr_001&quot;
+  },
+  &quot;input&quot;: {
+    &quot;transcript&quot;: &quot;台中店鮮奶剩兩瓶，雞蛋沒了，明天早上要補&quot;
+  }
+}
+</code></pre>
+<p>CallHermesActivity 只呼叫 LineFlowIQ Hermes Gateway Client：</p>
+<pre><code class="language-text">CallHermesActivity
+  ↓
+HermesGateway.RunTask(taskSpec)
+  ↓
+讀取 modelProfile / prompt / toolset / schema
+  ↓
+呼叫 Hermes Agent API
+  ↓
+回傳 structured result
+</code></pre>
+<p>Workflow 不直接指定實際 LLM 名稱。<br />
+Workflow 只指定 <code>modelProfileKey</code>。</p>
+<hr />
+<h3>5.3 CallMCPToolActivity</h3>
+<p>當 workflow 明確知道要呼叫哪個工具時，可用 MCP Activity。</p>
+<pre><code class="language-json">{
+  &quot;mcpServerKey&quot;: &quot;internal_erp&quot;,
+  &quot;toolKey&quot;: &quot;get_order_by_id&quot;,
+  &quot;params&quot;: {
+    &quot;orderId&quot;: &quot;O20260619001&quot;
+  },
+  &quot;actorContext&quot;: {
+    &quot;userId&quot;: &quot;user_001&quot;,
+    &quot;role&quot;: &quot;manager&quot;
+  }
+}
+</code></pre>
+<p>適合：</p>
+<pre><code class="language-text">流程明確知道要查 ERP 訂單
+流程明確知道要查 CRM 客戶
+流程明確知道要查 Google Sheet
+</code></pre>
+<p>若需要 AI 自行判斷工具使用順序，則讓 Hermes Agent 使用受控 MCP tools。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-6">
+      <div class="section-title"><div class="num">6</div><h2>6. 業務專用 Activity</h2></div>
+      <div class="section-body">
+<p>涉及明確業務語意、狀態改變、idempotency、權限與 Business Event 投影時，建議做專用 Activity。</p>
+<p>範例：</p>
+<pre><code class="language-text">VerifyAntiCounterfeitCodeActivity
+CreateRepairTicketActivity
+ApplyInventoryReportActivity
+ApprovePurchaseRequestActivity
+GenerateInvoiceExtractionActivity
+FinalizeMonthlyReportActivity
+</code></pre>
+<h3>6.1 什麼時候新增專用 Activity</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>情況</th>
+  <th>建議</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>只是查不同表、不同條件</td>
+  <td>QueryDataActivity + queryKey</td>
+</tr>
+<tr>
+  <td>只是 Hermes prompt 不同</td>
+  <td>CallHermesActivity + systemPromptKey</td>
+</tr>
+<tr>
+  <td>只是 Hermes tools 不同</td>
+  <td>CallHermesActivity + toolsetProfileKey</td>
+</tr>
+<tr>
+  <td>只是輸出 schema 不同</td>
+  <td>CallHermesActivity + outputSchemaKey</td>
+</tr>
+<tr>
+  <td>只是 MCP tool 不同</td>
+  <td>CallMCPToolActivity + toolKey</td>
+</tr>
+<tr>
+  <td>有業務狀態改變</td>
+  <td>專用 Activity</td>
+</tr>
+<tr>
+  <td>會寫 Business Event</td>
+  <td>專用 Activity 或專用 service method</td>
+</tr>
+<tr>
+  <td>需要強 idempotency</td>
+  <td>專用 Activity</td>
+</tr>
+<tr>
+  <td>權限模型很特殊</td>
+  <td>專用 Activity</td>
+</tr>
+<tr>
+  <td>retry / timeout 風險不同</td>
+  <td>專用 Activity 或獨立 taskQueue</td>
+</tr>
+</tbody>
+</table></div>
+<p>簡單原則：</p>
+<pre><code class="language-text">讀取型、查詢型、生成型：可共用 Activity + config key
+寫入型、狀態改變型、業務關鍵型：傾向專用 Activity
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-7">
+      <div class="section-title"><div class="num">7</div><h2>7. Hermes Agent 與 LineFlowIQ / Temporal 的關係</h2></div>
+      <div class="section-body">
+<p>Hermes Agent 是獨立系統，可部署在同主機或其他主機。</p>
+<p>建議關係：</p>
+<pre><code class="language-text">Temporal Workflow
+  ↓
+CallHermesActivity
+  ↓
+LineFlowIQ Hermes Gateway Client
+  ↓
+Hermes Agent API
+</code></pre>
+<p>不要讓 Workflow 直接呼叫 Hermes API。原因：</p>
+<pre><code class="language-text">Hermes 版本可能換
+模型 provider 可能換
+API auth 可能改
+rate limit 可能加入
+prompt / tool schema 需要集中管理
+fallback / retry / token usage 需要集中記錄
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-8">
+      <div class="section-title"><div class="num">8</div><h2>8. Hermes Gateway Client</h2></div>
+      <div class="section-body">
+<p>建議在 LineFlowIQ 裡建立：</p>
+<pre><code class="language-text">internal/hermesgateway/
+  client.go
+  task_router.go
+  model_profile.go
+  prompt_catalog.go
+  toolset_catalog.go
+  schema_catalog.go
+  usage_logger.go
+</code></pre>
+<p>Hermes Gateway Client 負責：</p>
+<pre><code class="language-text">- modelProfileKey → provider / model / endpoint
+- systemPromptKey → system prompt content
+- toolsetProfileKey → allowed tools / MCP servers
+- outputSchemaKey → structured output schema
+- tenant isolation
+- auth / API key
+- timeout / retry
+- fallback model
+- token usage log
+- sensitive data filtering
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-9">
+      <div class="section-title"><div class="num">9</div><h2>9. Model Profile</h2></div>
+      <div class="section-body">
+<p>不同任務可以使用不同 LLM / model。</p>
+<p>Workflow 不寫死 model，而是傳：</p>
+<pre><code class="language-text">modelProfileKey
+</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;profileKey&quot;: &quot;fast_extract&quot;,
+  &quot;displayName&quot;: &quot;快速欄位抽取&quot;,
+  &quot;taskLevel&quot;: &quot;simple&quot;,
+  &quot;provider&quot;: &quot;openrouter&quot;,
+  &quot;model&quot;: &quot;~google/gemini-flash-latest&quot;,
+  &quot;temperature&quot;: 0.1,
+  &quot;timeoutSeconds&quot;: 20,
+  &quot;fallbackProfileKey&quot;: &quot;standard_extract&quot;
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;profileKey&quot;: &quot;advanced_reasoning&quot;,
+  &quot;displayName&quot;: &quot;複雜推理&quot;,
+  &quot;taskLevel&quot;: &quot;complex&quot;,
+  &quot;provider&quot;: &quot;openrouter&quot;,
+  &quot;model&quot;: &quot;~anthropic/claude-sonnet-latest&quot;,
+  &quot;temperature&quot;: 0.2,
+  &quot;timeoutSeconds&quot;: 90,
+  &quot;fallbackProfileKey&quot;: &quot;standard_reasoning&quot;
+}
+</code></pre>
+<h3>9.1 任務對應建議</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>任務</th>
+  <th>modelProfileKey</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>欄位抽取</td>
+  <td><code>fast_extract</code></td>
+</tr>
+<tr>
+  <td>簡單分類</td>
+  <td><code>fast_classify</code></td>
+</tr>
+<tr>
+  <td>客服回覆修飾</td>
+  <td><code>standard_reply</code></td>
+</tr>
+<tr>
+  <td>報表摘要</td>
+  <td><code>standard_summary</code></td>
+</tr>
+<tr>
+  <td>多資料來源推理</td>
+  <td><code>advanced_reasoning</code></td>
+</tr>
+<tr>
+  <td>工具調用型 Agent</td>
+  <td><code>agentic_tool_use</code></td>
+</tr>
+<tr>
+  <td>高風險決策輔助</td>
+  <td><code>careful_reasoning</code></td>
+</tr>
+<tr>
+  <td>圖片理解</td>
+  <td><code>vision_analysis</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-10">
+      <div class="section-title"><div class="num">10</div><h2>10. MCP 調用策略</h2></div>
+      <div class="section-body">
+<p>LineFlowIQ 支援兩種 MCP 使用模式。</p>
+<h3>10.1 Workflow 明確調用 MCP</h3>
+<pre><code class="language-text">Temporal Workflow
+  ↓
+CallMCPToolActivity
+  ↓
+MCP Gateway / MCP Server
+</code></pre>
+<p>適合 deterministic 工具調用：</p>
+<pre><code class="language-text">查 ERP 訂單
+查 CRM 客戶
+查 Google Sheet
+查內部資料庫受控查詢
+</code></pre>
+<h3>10.2 Hermes Agent 使用 MCP</h3>
+<pre><code class="language-text">Temporal Workflow
+  ↓
+CallHermesActivity
+  ↓
+Hermes Agent
+  ↓
+Hermes 使用受控 MCP tools
+</code></pre>
+<p>適合 AI 判斷工具使用順序：</p>
+<pre><code class="language-text">查客戶最近訂單 + 客服紀錄 + 產生摘要
+</code></pre>
+<h3>10.3 安全原則</h3>
+<p>不要把 LineFlowIQ Postgres 直接開成無限制 MCP database tool。</p>
+<p>應只暴露受控工具：</p>
+<pre><code class="language-text">search_business_events
+get_workflow_run_summary
+query_inventory_status
+get_customer_profile
+search_group_timeline
+</code></pre>
+<p>不暴露：</p>
+<pre><code class="language-text">raw SQL
+任意 table scan
+任意 update / delete
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-11">
+      <div class="section-title"><div class="num">11</div><h2>11. Activity Idempotency</h2></div>
+      <div class="section-body">
+<p>所有會寫資料或呼叫外部系統的 Activity 必須設計 idempotency。</p>
+<p>範例：</p>
+<pre><code class="language-text">WriteBusinessEventActivity
+  idempotencyKey = workflowRunId + eventType + businessKey
+
+LineSendMessageActivity
+  idempotencyKey = workflowRunId + messagePurpose + recipient
+
+CreatePendingInteractionActivity
+  idempotencyKey = workflowRunId + pendingType + stepName
+</code></pre>
+<p>避免 Temporal retry 造成：</p>
+<pre><code class="language-text">重複發 LINE
+重複寫 Business Event
+重複建立 pending interaction
+重複扣庫存
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-12">
+      <div class="section-title"><div class="num">12</div><h2>12. Activity Retry / Timeout</h2></div>
+      <div class="section-body">
+<p>不同 Activity 需要不同 retry policy。</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>Activity</th>
+  <th>Retry 建議</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>QueryDataActivity</td>
+  <td>短 retry，避免 DB 壓力</td>
+</tr>
+<tr>
+  <td>CallHermesActivity</td>
+  <td>中長 timeout，可 fallback model</td>
+</tr>
+<tr>
+  <td>LineSendMessageActivity</td>
+  <td>短 retry，注意 LINE error code</td>
+</tr>
+<tr>
+  <td>CreatePendingInteractionActivity</td>
+  <td>必須 idempotent，可 retry</td>
+</tr>
+<tr>
+  <td>WriteBusinessEventActivity</td>
+  <td>必須 idempotent，可 retry</td>
+</tr>
+<tr>
+  <td>CallMCPToolActivity</td>
+  <td>依外部系統設定 retry / timeout</td>
+</tr>
+</tbody>
+</table></div>
+<p>Workflow Template 可提供預設 policy，但 Activity 可覆蓋。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-13">
+      <div class="section-title"><div class="num">13</div><h2>13. Worker Task Queue 規劃</h2></div>
+      <div class="section-body">
+<p>建議依負載與風險拆 task queue：</p>
+<pre><code class="language-text">lineflowiq-default
+lineflowiq-report
+lineflowiq-ai
+lineflowiq-integration
+lineflowiq-critical
+</code></pre>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>Task Queue</th>
+  <th>適合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>lineflowiq-default</code></td>
+  <td>一般流程</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-report</code></td>
+  <td>報表、摘要、長任務</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-ai</code></td>
+  <td>Hermes 密集任務</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-integration</code></td>
+  <td>ERP / CRM / MCP / 外部 API</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-critical</code></td>
+  <td>高優先級通知、審批、異常</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-14">
+      <div class="section-title"><div class="num">14</div><h2>14. Workflow 範例：本月報表生成</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">MonthlyReportWorkflow
+  ↓
+UpdateWorkflowProgressActivity(&quot;started&quot;)
+  ↓
+QueryDataActivity(queryKey = sales.monthly_summary)
+  ↓
+QueryDataActivity(queryKey = inventory.monthly_shortage)
+  ↓
+CallHermesActivity(
+    taskType = monthly_report_summary,
+    modelProfileKey = advanced_reasoning,
+    systemPromptKey = monthly_report_summary_v1
+  )
+  ↓
+WriteWorkflowResultActivity
+  ↓
+UpdateWorkflowProgressActivity(&quot;completed&quot;)
+</code></pre>
+<p>若 deliveryMode = <code>reply_then_liff_result</code>：</p>
+<pre><code class="language-text">不呼叫 LinePushMessageActivity
+結果由 LIFF /w/result?t=token 查詢
+</code></pre>
+<p>若 deliveryMode = <code>line_push_on_complete</code>：</p>
+<pre><code class="language-text">LinePushMessageActivity 發完成通知
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-15">
+      <div class="section-title"><div class="num">15</div><h2>15. Workflow 範例：店家缺貨回報</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">InventoryShortageReportWorkflow
+  ↓
+CallHermesActivity(
+    taskType = extract_inventory_report,
+    modelProfileKey = fast_extract
+  )
+  ↓
+ValidateExtractedItemsActivity
+  ↓
+ApplyInventoryReportActivity
+  ↓
+WriteBusinessEventActivity
+  ↓
+NotifyManagerActivity 或 LineSendMessageActivity
+  ↓
+UpdateWorkflowProgressActivity(&quot;completed&quot;)
+</code></pre>
+<p>分工：</p>
+<pre><code class="language-text">Hermes：抽取品項、數量、急迫程度
+LineFlowIQ Activity：驗證品項、門市、權限、寫入 business_events
+Temporal Workflow：決定流程順序與錯誤分支
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-16">
+      <div class="section-title"><div class="num">16</div><h2>16. Workflow 範例：多次 human-in-the-loop</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">RepairReportWorkflow
+  ↓
+CreatePendingInteractionActivity(type = fill_form)
+  ↓
+Wait for RepairFormSubmitted signal
+  ↓
+CreatePendingInteractionActivity(type = take_photo)
+  ↓
+Wait for PhotoSubmitted signal
+  ↓
+CreatePendingInteractionActivity(type = approve_request)
+  ↓
+Wait for ApprovalSubmitted update
+  ↓
+CreateRepairTicketActivity
+  ↓
+WriteBusinessEventActivity
+  ↓
+LineSendMessageActivity
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-17">
+      <div class="section-title"><div class="num">17</div><h2>17. Activity 回寫 LineFlowIQ Postgres</h2></div>
+      <div class="section-body">
+<p>Workflow progress 與 result 必須寫入 LineFlowIQ Postgres。</p>
+<p>Activity：</p>
+<pre><code class="language-text">UpdateWorkflowProgressActivity
+WriteWorkflowResultActivity
+WriteBusinessEventActivity
+WriteTimelineEventActivity
+RecordAuditEventActivity
+</code></pre>
+<p>這些資料供：</p>
+<pre><code class="language-text">LIFF result page
+後台查詢
+報表
+Agent query
+audit
+reconciler
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-18">
+      <div class="section-title"><div class="num">18</div><h2>18. Worker 與 LineFlowIQ Service 的關係</h2></div>
+      <div class="section-body">
+<p>Activity 不一定直接寫 repository，也可以呼叫內部 service。</p>
+<p>建議：</p>
+<pre><code class="language-text">Activity
+  ↓
+Application Service
+  ↓
+Repository / External Client
+</code></pre>
+<p>例如：</p>
+<pre><code class="language-text">ApplyInventoryReportActivity
+  ↓
+InventoryService.ApplyReport()
+  ↓
+BusinessEventRepository.Insert()
+  ↓
+InventoryProjectionRepository.Update()
+</code></pre>
+<p>這樣 API Server 與 Worker 可重用同一組 domain service。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-19">
+      <div class="section-title"><div class="num">19</div><h2>19. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>Temporal Worker 實作在 LineFlowIQ Go 專案內，作為獨立 process。</li>
+<li>Workflow code 負責流程順序、等待、retry、timeout、signal。</li>
+<li>Activity code 負責查資料庫、呼叫 Hermes、呼叫 MCP、發 LINE、寫 Postgres。</li>
+<li>Workflow 不直接呼叫 Hermes API / LINE API / DB / MCP。</li>
+<li>Activity 不應每個 prompt / query 都細分，也不應全部做成萬用。</li>
+<li>讀取型、查詢型、生成型適合通用 Activity + config key。</li>
+<li>寫入型、狀態改變型、業務關鍵型適合專用 Activity。</li>
+<li>CallHermesActivity 必須透過 LineFlowIQ Hermes Gateway Client。</li>
+<li>Hermes model / provider / prompt / tool schema 應透過 profile key 管理，不寫死在 workflow。</li>
+<li>MCP 可以由 Workflow 明確調用，也可以由 Hermes Agent 透過受控 tools 調用。</li>
+<li>所有有副作用 Activity 必須 idempotent，避免 retry 造成重複寫入或重複發送。</li>
+<li>Workflow progress / result / business event / audit 必須回寫 LineFlowIQ Postgres。</li>
+<li>長任務結果可由 LIFF result page 顯示，不一定要 LINE Push。</li>
+</ol>
+
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 06。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>

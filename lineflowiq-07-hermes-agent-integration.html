@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 7. Hermes Agent 接入方式</title>
+  <style>
+
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 07</div>
+      <h1>7. Hermes Agent 接入方式</h1>
+      <p class="lead">本頁整理 Hermes Agent 作為獨立 AI Agent Runtime 時，如何透過 LineFlowIQ Hermes Gateway 接入 Workflow-invoked AI 與 Agent Task AI，並明確標示 SOUL / USER / MEMORY / Skill 綁定方式的多方案與待驗證項目。</p>
+      <div class="badge-line"><span class="mini-badge">Hermes Gateway</span><span class="mini-badge">Workflow-invoked AI</span><span class="mini-badge">Agent Task AI</span><span class="mini-badge">Task-scoped Autonomy</span><span class="mini-badge">Pending Verification</span></div>
+      <div class="notice">本文件是「7. Hermes Agent 接入方式」的架構總結，不是開發優先順序。重點是界定 Hermes、LineFlowIQ、Temporal 的邊界，避免 Hermes 取得 workflow 主動權或直接寫入正式業務資料。</div>
+      <nav class="toc"><a href="#sec-0">前言</a><a href="#sec-1">0. 本單元一句話</a><a href="#sec-2">1. 最重要邊界：Hermes 沒有 workflow 主動權</a><a href="#sec-3">2. Hermes 接入 LineFlowIQ 的兩種模式</a><a href="#sec-4">3. Hermes Gateway 是唯一出口</a><a href="#sec-5">4. Hermes Gateway 的責任</a><a href="#sec-6">5. API、CLI 與 Adapter 原則</a><a href="#sec-7">6. SOUL / USER / MEMORY / Skill 綁定方式：保留多方案</a><a href="#sec-8">7. Hermes 任務請求：概念性 contract</a><a href="#sec-9">8. Hermes 任務結果：回到 LineFlowIQ</a><a href="#sec-10">9. 與第 3～6 單元的關係</a><a href="#sec-11">10. 本單元最終結論</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>前言</h2></div>
+      <div class="section-body">
+<blockquote>
+<p>本文件是 LineFlowIQ 架構第 7 單元：<strong>Hermes Agent 接入方式</strong>。</p>
+<p>它承接第 1～6 單元，定義 Hermes Agent 作為獨立 AI Agent Runtime 時，應如何被 LineFlowIQ 安全、可控地調用。</p>
+<p>本文件不是開發優先順序，也不是 MVP 規劃。</p>
+<p>本文件重點是釐清：<strong>Hermes 在 LineFlowIQ / Temporal / Business Event 架構中的角色、邊界、接入模式與待驗證方案。</strong></p>
+</blockquote>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-1">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>Hermes 是獨立 AI Agent Runtime；LineFlowIQ 是企業入口、資料、權限與任務管理層；Temporal 是可靠工作流執行層。Hermes 沒有 workflow 主動權，但在 LineFlowIQ 指派的 AI 任務範圍內，可以主動使用 Skill、受控 Tool、文件知識庫、內部 API 與第三方 API，完成分析、摘要、報表、簡報、草稿與 structured result。</strong></p>
+<pre><code class="language-text">LineFlowIQ
+  = 入口、身份、角色、權限、Command Session、Agent Task、資料庫、知識庫、Business Event、後台
+
+Temporal
+  = 長流程、等待、審批、retry、timeout、workflow history、pending interaction
+
+Hermes Agent
+  = 理解、抽取、摘要、推理、工具使用、報表 / 簡報 / 草稿產出</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-2">
+      <div class="section-title"><div class="num">1</div><h2>1. 最重要邊界：Hermes 沒有 workflow 主動權</h2></div>
+      <div class="section-body">
+<p>本單元最重要的原則：</p>
+<blockquote>
+<p>**Hermes 不擁有 workflow 主動權。</p>
+<p>工作流主動權一定在 LineFlowIQ，長流程由 LineFlowIQ 透過 Temporal 執行。**</p>
+</blockquote>
+<p>Hermes 可以做：</p>
+<pre><code class="language-text">理解使用者需求
+抽取欄位
+摘要資料
+分類事件
+產生草稿
+產生報表
+產生簡報內容
+提出建議
+在授權任務範圍內使用受控工具</code></pre>
+<p>Hermes 不應做：</p>
+<pre><code class="language-text">直接建立正式工作流
+直接啟動 Temporal workflow
+直接 Signal / Cancel workflow
+直接寫入正式 Business Event final truth
+直接修改企業資料庫
+直接核准審批
+直接改庫存 / 建立正式訂單 / 建立正式客訴單
+直接繞過 LineFlowIQ 權限</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-3">
+      <div class="section-title"><div class="num">2</div><h2>2. Hermes 接入 LineFlowIQ 的兩種模式</h2></div>
+      <div class="section-body">
+<p>Hermes 接入 LineFlowIQ 分成兩種模式。</p>
+<pre><code class="language-text">1. Workflow-invoked AI
+2. Agent Task AI</code></pre>
+<h3>2.1 模式 A：Workflow-invoked AI</h3>
+<p>Workflow-invoked AI 是由 <strong>LineFlowIQ / Temporal 主導流程</strong>。</p>
+<p>Hermes 在這裡只是 workflow 中的一個 AI Activity。</p>
+<pre><code class="language-text">LineFlowIQ
+  ↓
+Workflow Gateway
+  ↓
+Temporal Workflow
+  ↓
+CallHermesActivity
+  ↓
+Hermes Agent
+  ↓
+structured result 回到 LineFlowIQ / Temporal</code></pre>
+<p>適合情境：</p>
+<pre><code class="language-text">缺貨回報抽取
+維修描述整理
+客訴內容分類
+主管審批前摘要
+本月報表長任務中的摘要階段
+發票 OCR 後的欄位整理
+LINE 群定期知識抽取中的摘要 / 分類</code></pre>
+<h4>範例：缺貨回報</h4>
+<pre><code class="language-text">LineFlowIQ Rich Menu / 語音入口
+  ↓
+Command Session 收集使用者輸入
+  ↓
+Workflow Gateway 啟動 inventory_shortage_report workflow
+  ↓
+Temporal Workflow 編排流程
+  ↓
+CallHermesActivity：請 Hermes 從語音文字抽取品項、數量、急迫程度
+  ↓
+Hermes 回傳 structured result
+  ↓
+LineFlowIQ Activity 驗證門市、品項、權限、資料格式
+  ↓
+ApplyInventoryReportActivity 寫入庫存狀態
+  ↓
+WriteBusinessEventActivity 寫入 Business Event
+  ↓
+通知主管 / 顯示結果</code></pre>
+<p>分工：</p>
+<pre><code class="language-text">Hermes：理解與抽取
+Temporal：流程順序、等待、timeout、retry
+LineFlowIQ：權限、資料驗證、正式寫入、Business Event、報表</code></pre>
+<hr />
+<h3>2.2 模式 B：Agent Task AI</h3>
+<p>Agent Task AI 是由 <strong>LineFlowIQ 建立 Agent Task</strong>，Hermes 在這個任務授權範圍內主動執行。</p>
+<pre><code class="language-text">員工從 Rich Menu / LIFF / 文字指令啟動
+  ↓
+LineFlowIQ 建立 agent_task_session
+  ↓
+LineFlowIQ 檢查身份、角色、權限、可用 skill、可用 tools
+  ↓
+LineFlowIQ 組 Hermes 任務請求
+  ↓
+Hermes 在授權範圍內使用 Skill / Tool / 第三方 API / 文件知識庫
+  ↓
+Hermes 產生分析、摘要、報表、簡報草稿
+  ↓
+LineFlowIQ 儲存結果、顯示、轉檔或送審</code></pre>
+<p>這種模式下 Hermes 可以比較「主動」，但主動性只存在於：</p>
+<pre><code class="language-text">LineFlowIQ 指派的一個 Agent Task 範圍內</code></pre>
+<p>這稱為：</p>
+<pre><code class="language-text">task-scoped autonomy</code></pre>
+<p>不是 system-wide autonomy。</p>
+<p>適合情境：</p>
+<pre><code class="language-text">產生產品簡報
+分析三家企業商品價格
+整理行銷分析報告
+根據公司文件產生提案草稿
+根據產品資料產生銷售話術
+根據 LINE 群與知識庫整理市場重點
+根據 Business Event 產生營運分析草稿
+根據文件知識庫產生教育訓練教材</code></pre>
+<h4>範例：產生產品簡報</h4>
+<p>使用者輸入：</p>
+<pre><code class="language-text">請幫我產生一份公司某個產品的簡報，包括特色、強處與販售價格。</code></pre>
+<p>流程：</p>
+<pre><code class="language-text">LINE / LIFF / 後台輸入需求
+  ↓
+LineFlowIQ Action Router / Command Orchestrator
+  ↓
+建立 agent_workspace_session 或 agent_task_session
+  ↓
+LineFlowIQ 組任務請求
+  ↓
+Hermes Gateway
+  ↓
+Hermes Agent API
+  ↓
+Hermes 根據 Skill 規劃資料蒐集
+  ↓
+Hermes 呼叫受控 Tools / Knowledge Search / Document Search / Product DB Query
+  ↓
+Hermes 整理成產品簡報內容
+  ↓
+回傳 deck outline / slide spec / markdown / structured artifact result
+  ↓
+LineFlowIQ 儲存結果、顯示預覽、必要時產生 PPT / PDF / HTML</code></pre>
+<p>Hermes 可以主動：</p>
+<pre><code class="language-text">先查產品基本資料
+再讀產品說明文件
+再查價格資料
+再找銷售優勢
+再整理成簡報大綱
+再產生每頁 slide 內容</code></pre>
+<p>但 Hermes 不能：</p>
+<pre><code class="language-text">自行編造價格
+查超出使用者權限的產品線
+直接發布正式文件
+直接寫正式資料庫</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-4">
+      <div class="section-title"><div class="num">3</div><h2>3. Hermes Gateway 是唯一出口</h2></div>
+      <div class="section-body">
+<p>LineFlowIQ 不應到處直接呼叫 Hermes。</p>
+<p>所有 Hermes 呼叫都應經過：</p>
+<pre><code class="language-text">Hermes Gateway</code></pre>
+<p>建議關係：</p>
+<pre><code class="language-text">LineFlowIQ Action Router
+LineFlowIQ Query Handler
+LineFlowIQ Agent Task Handler
+Temporal CallHermesActivity
+後台 Agent Query
+        ↓
+Hermes Gateway
+        ↓
+Hermes Agent API / Hermes Adapter</code></pre>
+<p>不建議：</p>
+<pre><code class="language-text">Action Router 直接呼叫 Hermes
+LIFF Controller 直接呼叫 Hermes
+Temporal Workflow 直接呼叫 Hermes
+各個 Service 自己呼叫 Hermes</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-5">
+      <div class="section-title"><div class="num">4</div><h2>4. Hermes Gateway 的責任</h2></div>
+      <div class="section-body">
+<p>Hermes Gateway 是 LineFlowIQ 內部的 AI 任務出口。</p>
+<p>負責：</p>
+<pre><code class="language-text">1. 接收 LineFlowIQ 的 Agent Task / Workflow AI Task
+2. 組裝 Hermes 任務請求
+3. 注入 tenant / user / role / permissionProfile / sourceScope
+4. 綁定 Hermes profile / endpoint / adapter
+5. 綁定 taskType / skill / toolset / output schema
+6. 控制 timeout / retry / cost / usage log
+7. 呼叫 Hermes Agent API 或過渡 Adapter
+8. 接收 Hermes 回傳結果
+9. 回寫 agent task result / workflow result / artifact
+10. 記錄 audit / usage / error</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-6">
+      <div class="section-title"><div class="num">5</div><h2>5. API、CLI 與 Adapter 原則</h2></div>
+      <div class="section-body">
+<p>Hermes Agent 是獨立系統，可能提供 API、CLI 或其他 runtime 入口。</p>
+<p>LineFlowIQ 原則：</p>
+<pre><code class="language-text">正式 runtime：優先走 Hermes Agent API
+開發 / 除錯 / 批次：可使用 Hermes CLI</code></pre>
+<p>若初期 Hermes 只有 CLI 功能較完整，可以做：</p>
+<pre><code class="language-text">LineFlowIQ
+  ↓
+Hermes Gateway
+  ↓
+HermesCLIAdapter
+  ↓
+Hermes CLI</code></pre>
+<p>但此方案應標註為：</p>
+<pre><code class="language-text">Local Dev / PoC / Debug / Batch / 待驗證過渡方案</code></pre>
+<p>正式架構仍應朝向：</p>
+<pre><code class="language-text">LineFlowIQ
+  ↓
+Hermes Gateway
+  ↓
+HermesAPIAdapter / HermesHTTPAdapter
+  ↓
+Hermes Agent API</code></pre>
+<p>重點：</p>
+<blockquote>
+<p><strong>不管底層走 API、CLI、HTTP Adapter 或其他方式，LineFlowIQ 上層只認 Hermes Gateway。Action Router、LIFF Controller、Temporal Activity 不直接 shell out，也不直接呼叫 Hermes SDK / CLI。</strong></p>
+</blockquote>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-7">
+      <div class="section-title"><div class="num">6</div><h2>6. SOUL / USER / MEMORY / Skill 綁定方式：保留多方案</h2></div>
+      <div class="section-body">
+<p>此部分需特別標示：</p>
+<blockquote>
+<p><strong>待 Codex / Claude Code 檢查 Hermes 實際原始碼與 API 能力後，再決定最終方案。</strong></p>
+</blockquote>
+<p>目前不假設 Hermes 一定支援每次 API call 動態切換 SOUL.md / USER.md / MEMORY.md / Skill / Toolset。</p>
+<p>文件保留以下方案。</p>
+<hr />
+<h3>6.1 方案 A：每個員工一個 Hermes Profile</h3>
+<pre><code class="language-text">company_001_user_001
+company_001_user_002
+company_001_user_003</code></pre>
+<p>每個員工 profile 內有：</p>
+<pre><code class="language-text">SOUL.md
+USER.md
+MEMORY.md
+skills/
+sessions/
+state database</code></pre>
+<p>優點：</p>
+<pre><code class="language-text">最貼近「每個人有獨立 Agent 人格、記憶、技能演進」的想法
+個人記憶與個人 skill 最自然</code></pre>
+<p>風險 / 待驗證：</p>
+<pre><code class="language-text">profile 數量增加後的管理成本
+Hermes profile 啟動與切換成本
+公司共用 SOUL / skills 如何同步或掛載
+是否適合多企業 / 多使用者部署</code></pre>
+<hr />
+<h3>6.2 方案 B：企業 / 部門 / 角色 Profile + LineFlowIQ 管個人層</h3>
+<p>例如：</p>
+<pre><code class="language-text">company_001_sales_agent
+company_001_marketing_agent
+company_001_manager_agent</code></pre>
+<p>Hermes profile 管：</p>
+<pre><code class="language-text">企業 SOUL.md
+部門共用 skills
+角色共用工具設定
+公司共用政策</code></pre>
+<p>LineFlowIQ 管：</p>
+<pre><code class="language-text">每個員工 USER.MD
+每個員工 MEMORY.MD
+每個員工 personal skills
+每個員工 allowedTools / sourceScope</code></pre>
+<p>LineFlowIQ 呼叫 Hermes 時，把必要的個人上下文整理成 task context 傳入。</p>
+<p>優點：</p>
+<pre><code class="language-text">多使用者維運較穩
+權限比較容易由 LineFlowIQ 控制
+profile 數量較少</code></pre>
+<p>風險 / 待驗證：</p>
+<pre><code class="language-text">比較不像 Hermes 原生 memory
+LineFlowIQ 需自己做個人 context assembly
+個人 skill 與 Hermes skill loader 如何整合需驗證</code></pre>
+<hr />
+<h3>6.3 方案 C：per-request workspace / context binding</h3>
+<p>這是理想方案。</p>
+<p>LineFlowIQ 每次任務傳入：</p>
+<pre><code class="language-text">companyWorkspaceRef
+userWorkspaceRef
+soulRef
+userRef
+memoryRef
+skillKeys
+toolsetProfileKey</code></pre>
+<p>Hermes 根據這次 request 動態載入：</p>
+<pre><code class="language-text">SOUL.md
+USER.md
+MEMORY.md
+company skills
+department skills
+personal skills
+toolset profile</code></pre>
+<p>優點：</p>
+<pre><code class="language-text">企業共用一致性
+個人化演進
+任務級 skill 綁定
+任務級 toolset 限制</code></pre>
+<p>狀態：</p>
+<pre><code class="language-text">待驗證方案</code></pre>
+<p>需要 Codex / Claude Code 檢查：</p>
+<pre><code class="language-text">Hermes API 是否支援 per-request workspace/context binding
+Hermes skill loader 是否能依 request 動態載入 skill
+Hermes memory / session 是否支援此類動態切換</code></pre>
+<hr />
+<h3>6.4 方案 D：CLI Adapter 過渡方案</h3>
+<p>若 Hermes 早期只有 CLI 功能比較完整，可先做：</p>
+<pre><code class="language-text">LineFlowIQ
+  ↓
+Hermes Gateway
+  ↓
+HermesCLIAdapter
+  ↓
+Hermes CLI</code></pre>
+<p>用途：</p>
+<pre><code class="language-text">Local Dev
+PoC
+Debug
+Batch
+Migration</code></pre>
+<p>不建議作為正式 runtime 長期方案。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-8">
+      <div class="section-title"><div class="num">7</div><h2>7. Hermes 任務請求：概念性 contract</h2></div>
+      <div class="section-body">
+<p>為避免 LineFlowIQ 只是丟 prompt 給 Hermes，建議建立概念性任務請求。</p>
+<p>注意：</p>
+<blockquote>
+<p>此 contract 是否能完全對應 Hermes API，需視 Hermes 實際 API 能力驗證。若 Hermes API 不支援所有欄位，LineFlowIQ 可在 Hermes Gateway 轉換成 Hermes 可接受的 prompt / message / profile / CLI command。</p>
+</blockquote>
+<p>概念欄位：</p>
+<pre><code class="language-json">{
+  &quot;taskType&quot;: &quot;generate_product_pitch_deck&quot;,
+  &quot;tenantId&quot;: &quot;company_001&quot;,
+  &quot;source&quot;: &quot;agent_workspace_session&quot;,
+  &quot;actor&quot;: {
+    &quot;userId&quot;: &quot;user_sales_001&quot;,
+    &quot;role&quot;: &quot;sales&quot;,
+    &quot;permissionProfileId&quot;: &quot;perm_sales_v1&quot;
+  },
+  &quot;hermesProfileKey&quot;: &quot;company_001_sales_agent&quot;,
+  &quot;skillKey&quot;: &quot;product_pitch_deck_skill&quot;,
+  &quot;outputSchemaKey&quot;: &quot;deck_spec_v1&quot;,
+  &quot;sourceScope&quot;: {
+    &quot;productId&quot;: &quot;product_001&quot;,
+    &quot;allowedDocumentCollections&quot;: [&quot;product_docs&quot;, &quot;sales_enablement_docs&quot;],
+    &quot;allowedDataScopes&quot;: [&quot;product.read&quot;, &quot;price.read&quot;]
+  },
+  &quot;input&quot;: {
+    &quot;request&quot;: &quot;請幫我產生這個產品的簡報，包括特色、強處、販售價格&quot;,
+    &quot;targetAudience&quot;: &quot;潛在客戶&quot;,
+    &quot;deckLength&quot;: &quot;8-10 slides&quot;
+  }
+}</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-9">
+      <div class="section-title"><div class="num">8</div><h2>8. Hermes 任務結果：回到 LineFlowIQ</h2></div>
+      <div class="section-body">
+<p>Hermes 回傳結果後，必須回到 LineFlowIQ。</p>
+<p>Hermes 結果可能是：</p>
+<pre><code class="language-text">structured result
+summary
+draft
+report
+deck spec
+artifact spec
+tool calls summary
+warnings
+source refs
+usage log</code></pre>
+<p>LineFlowIQ 再決定：</p>
+<pre><code class="language-text">顯示給使用者
+儲存為 agent_task_result
+儲存為 artifact
+轉成 PPT / PDF / HTML
+進入送審
+寫入 workflow_result
+必要時投影成 Business Event / Entity / Knowledge</code></pre>
+<p>Hermes 輸出預設不是正式業務資料。</p>
+<pre><code class="language-text">HermesTaskResult
+  ↓
+LineFlowIQ Agent Task Result / Artifact / Draft
+  ↓
+必要時才再轉成 Business Event / Entity / Timeline / Knowledge</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-10">
+      <div class="section-title"><div class="num">9</div><h2>9. 與第 3～6 單元的關係</h2></div>
+      <div class="section-body">
+<h3>對 Temporal Gateway / Adapter</h3>
+<p>Hermes 不直接呼叫 Temporal SDK。</p>
+<p>若 Agent Task 需要啟動 workflow，應回到 LineFlowIQ Workflow Gateway。</p>
+<h3>對 Pending Interaction</h3>
+<p>Hermes 產出需要使用者確認時，LineFlowIQ 可建立 Pending Interaction 或 LIFF 確認頁。</p>
+<h3>對 Workflow Catalog</h3>
+<p>有些 workflow 會透過 <code>hermesPolicy</code> 指定 Hermes profile / task type / output schema。</p>
+<h3>對 Temporal Worker / Activity</h3>
+<p>Workflow-invoked AI 由 <code>CallHermesActivity</code> 進入 Hermes Gateway。</p>
+<p>Activity 不直接呼叫 Hermes CLI，也不直接讀 Hermes 本地資料夾。</p>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-11">
+      <div class="section-title"><div class="num">10</div><h2>10. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>Hermes 是獨立 AI Agent Runtime。</li>
+<li>Hermes 沒有 workflow 主動權。</li>
+<li>Hermes 接入 LineFlowIQ 分為 Workflow-invoked AI 與 Agent Task AI。</li>
+<li>Workflow-invoked AI 由 LineFlowIQ / Temporal 主導，Hermes 是流程中的 AI Activity。</li>
+<li>Agent Task AI 由 LineFlowIQ 建立任務，Hermes 在任務授權範圍內主動規劃、查資料、用工具、產出報表 / 簡報 / 草稿。</li>
+<li>所有 Hermes 呼叫都應經過 Hermes Gateway。</li>
+<li>正式 runtime 優先使用 Hermes Agent API；CLI 僅作為開發、除錯、PoC、batch 或過渡 adapter。</li>
+<li>SOUL / USER / MEMORY / Skill 綁定方式不先寫死，保留多方案並標示待驗證。</li>
+<li>Hermes 任務結果必須回寫 LineFlowIQ，成為 Agent Task Result / Artifact / Draft。</li>
+<li>Hermes 輸出預設不是正式 Business Event，需由 LineFlowIQ 驗證、確認、審核或投影後才成為正式資料。</li>
+</ol>
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 07。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>

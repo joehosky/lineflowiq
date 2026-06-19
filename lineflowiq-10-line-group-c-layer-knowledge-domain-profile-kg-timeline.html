@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 10. LINE 群知識抽取 / Domain Profile / KG / Timeline</title>
+  <style>
+
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  
+
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 10</div>
+      <h1>10. LINE 群知識抽取 / Domain Profile / KG / Timeline</h1>
+      <p class="lead">本頁整理 LineFlowIQ C Layer 如何以每個 LINE 群為單位，透過 Domain Profile 抽取 chunk / entity / relation / event，並支援 source-backed KG、Timeline、event.facts 與查詢端 Agent 問答。</p>
+      <div class="badge-line"><span class="mini-badge">C Layer</span><span class="mini-badge">Domain Profile</span><span class="mini-badge">一群一 kb_id</span><span class="mini-badge">event.facts</span><span class="mini-badge">Timeline Query</span></div>
+      <div class="notice">本文件是 LineFlowIQ Architecture Unit 10 的架構總結，使用與前序附件一致的深色卡片式樣式。</div>
+      <nav class="toc"><a href="#sec-0">前言</a><a href="#sec-1">0. 本單元一句話</a><a href="#sec-2">1. 第 10 單元與第 9 單元的邊界</a><a href="#sec-3">2. C Layer 的定位</a><a href="#sec-4">3. 不建立全公司 Mega Graph</a><a href="#sec-5">4. Domain Profile</a><a href="#sec-6">5. Source Layer：LINE 群訊息、文件、圖片解析</a><a href="#sec-7">6. C Layer 四元組</a><a href="#sec-8">7. chunk：原始來源與檢索底料</a><a href="#sec-9">8. entity：source-backed node</a><a href="#sec-10">9. relation：source-backed edge</a><a href="#sec-11">10. event：time-aware timeline 摘要</a><a href="#sec-12">11. event.facts：可選的 time-aware facts</a><a href="#sec-13">12. KG 與 Timeline 的分工</a><a href="#sec-14">13. 更新策略：每日批次增量更新</a><a href="#sec-15">14. 查詢端行為</a><a href="#sec-16">15. sensitive 與查詢端遮罩</a><a href="#sec-17">16. QA Gate</a><a href="#sec-18">17. Obsidian / LLM Wiki 概念參考</a><a href="#sec-19">18. 本單元不做的事</a><a href="#sec-20">19. 本單元最終結論</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>前言</h2></div>
+      <div class="section-body">
+<blockquote>
+<p>本文件是 LineFlowIQ 架構第 10 單元：<strong>LINE 群知識抽取 / Domain Profile / KG / Timeline</strong>。</p>
+<p>它承接第 9 單元，但兩者定位不同：第 9 是正式工作流與業務事件資料模型；第 10 是 LINE 群、文件、圖片解析與歷史對話形成的 <strong>C Layer source-backed 營運記憶</strong>。</p>
+<p>本文件只討論 C Layer。</p>
+<p>不討論 B Layer 細節，不討論 C Layer 可提升為 B Layer，也不設計 C→B promotion。</p>
+</blockquote>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-1">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>LineFlowIQ C Layer 不建立全公司 mega graph，而是以每個 LINE 群為單位建立獨立 kb_id / graph；每個群用 Domain Profile 定義要收集什麼、忽略什麼、如何抽取 entity / relation / event / facts，並以批次方式維護 source-backed、time-aware 的群組營運記憶。</strong></p>
+<p>簡化流程：</p>
+<pre><code class="language-text">LINE 群訊息 / 文件 / 圖片解析
+  ↓
+依該群 Domain Profile 過濾噪音與抽取重點
+  ↓
+產出 C Layer 四元組：chunk / entity / relation / event
+  ↓
+event 可選擇性帶 facts
+  ↓
+一群一 kb_id，一群一 graph
+  ↓
+查詢端做 source-backed 問答、timeline summary、dossier、graph exploration</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-2">
+      <div class="section-title"><div class="num">1</div><h2>1. 第 10 單元與第 9 單元的邊界</h2></div>
+      <div class="section-body">
+<p>第 9 單元處理：</p>
+<pre><code class="language-text">正式工作流資料
+正式 Entity / Entity Schema
+Business Event / Event Schema
+Entity Detail Page
+後台報表資料
+Workflow Run Event
+Entity Update Operation</code></pre>
+<p>第 10 單元處理：</p>
+<pre><code class="language-text">LINE 群訊息
+群組歷史對話
+文件 / 圖片 / 附件解析
+source-backed chunk
+C Layer entity / relation / event
+Domain Profile
+群組 KG
+群組 timeline 查詢
+source-backed Agent 問答</code></pre>
+<p>重要邊界：</p>
+<pre><code class="language-text">C Layer entity 不是正式 Entity master。
+C Layer event 不是 Business Event。
+C Layer relation 不是正式 Entity Relation。
+C Layer KG 不是工作流資料模型。
+C Layer timeline 是查詢端呈現，不是工作流歷程。</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-3">
+      <div class="section-title"><div class="num">2</div><h2>2. C Layer 的定位</h2></div>
+      <div class="section-body">
+<p>C Layer 是：</p>
+<blockquote>
+<p><strong>source-backed 營運記憶。</strong></p>
+</blockquote>
+<p>它回答的問題是：</p>
+<pre><code class="language-text">公司紀錄裡有沒有出現過？
+在哪個 LINE 群或文件出現？
+來源是什麼？
+當時誰說的？
+時間是什麼？
+相關的人、公司、產品、案件、文件、價格、狀態有哪些？</code></pre>
+<p>C Layer 不負責回答：</p>
+<pre><code class="language-text">這是不是正式主檔？
+這是不是工作流要操作的對象？
+要不要建立 B Layer master entity？
+要不要直接寫正式 Business Event？</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-4">
+      <div class="section-title"><div class="num">3</div><h2>3. 不建立全公司 Mega Graph</h2></div>
+      <div class="section-body">
+<p>早期做法可能會想把所有 LINE 群合成一個大 graph，但第 10 單元定案為：</p>
+<pre><code class="language-text">每個 LINE 群 = 一個 kb_id
+每個 LINE 群 = 一張獨立 graph
+跨群不自動合併 entity
+跨群不自動合併 relation</code></pre>
+<p>原因：</p>
+<pre><code class="language-text">不同 LINE 群語境不同
+同名 entity 可能代表不同脈絡
+全公司大 graph 容易被閒聊與錯誤關係污染
+查詢時容易混入不相關群組資料
+source-backed 解釋會變困難</code></pre>
+<p>設計：</p>
+<pre><code class="language-text">workspace/main
+  ├── line_group_A → kb_id_A → graph_A
+  ├── line_group_B → kb_id_B → graph_B
+  └── line_group_C → kb_id_C → graph_C</code></pre>
+<p>跨群查詢應由查詢端處理：</p>
+<pre><code class="language-text">使用者選擇多個群
+  ↓
+Agent 分別查詢多個 kb_id
+  ↓
+各自取得 source-backed 結果
+  ↓
+LLM 在回答階段做彙整</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-5">
+      <div class="section-title"><div class="num">4</div><h2>4. Domain Profile</h2></div>
+      <div class="section-body">
+<h3>4.1 Domain Profile 是什麼</h3>
+<p>Domain Profile 是每個 LINE 群的 C Layer 抽取策略與查詢語境。</p>
+<p>它定義：</p>
+<pre><code class="language-text">這個群主要討論什麼
+哪些內容要保留
+哪些內容要濾掉
+要抽哪些 entity type
+要抽哪些 relation type
+要抽哪些 event type
+要抽哪些 fact fields
+哪些內容要標 sensitive
+查詢時適合哪些回答模式</code></pre>
+<p>Domain Profile 不屬於 B Layer workflow schema，也不產生 B Layer master entity。</p>
+<hr />
+<h3>4.2 Domain Profile 範例：房地產群</h3>
+<pre><code class="language-json">{
+  &quot;workspace_id&quot;: &quot;main&quot;,
+  &quot;kb_id&quot;: &quot;grp_real_estate_a&quot;,
+  &quot;line_group_id&quot;: &quot;line_group_xxx&quot;,
+  &quot;domain_profile_key&quot;: &quot;real_estate_profile_v1&quot;,
+  &quot;domain_type&quot;: &quot;real_estate&quot;,
+  &quot;scope_description&quot;: &quot;房地產物件、價格、地點、坪數、車位、進度與文件討論&quot;,
+  &quot;collect_entity_types&quot;: [
+    &quot;property&quot;,
+    &quot;building&quot;,
+    &quot;land&quot;,
+    &quot;place&quot;,
+    &quot;company&quot;,
+    &quot;person&quot;,
+    &quot;document&quot;
+  ],
+  &quot;collect_relation_types&quot;: [
+    &quot;direct_relation&quot;,
+    &quot;mentioned_together&quot;,
+    &quot;topic_membership&quot;
+  ],
+  &quot;collect_event_types&quot;: [
+    &quot;property_introduced&quot;,
+    &quot;price_mentioned&quot;,
+    &quot;price_changed&quot;,
+    &quot;parking_condition_changed&quot;,
+    &quot;status_updated&quot;,
+    &quot;document_shared&quot;,
+    &quot;meeting_scheduled&quot;
+  ],
+  &quot;collect_fact_fields&quot;: [
+    &quot;property_name&quot;,
+    &quot;location&quot;,
+    &quot;price&quot;,
+    &quot;area_size&quot;,
+    &quot;property_type&quot;,
+    &quot;parking&quot;,
+    &quot;status&quot;,
+    &quot;contact_person&quot;,
+    &quot;document_ref&quot;
+  ],
+  &quot;noise_filter&quot;: [
+    &quot;greeting&quot;,
+    &quot;thanks_only&quot;,
+    &quot;pure_acknowledgement&quot;,
+    &quot;off_topic_chat&quot;
+  ],
+  &quot;sensitive_rules&quot;: [
+    &quot;price&quot;,
+    &quot;contract&quot;,
+    &quot;personal_contact&quot;,
+    &quot;commercial_terms&quot;
+  ]
+}</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-6">
+      <div class="section-title"><div class="num">5</div><h2>5. Source Layer：LINE 群訊息、文件、圖片解析</h2></div>
+      <div class="section-body">
+<p>C Layer 來源包含：</p>
+<pre><code class="language-text">LINE 群文字訊息
+LINE 群語音轉文字
+圖片 OCR / 圖片解析
+PDF / Office 文件解析
+名片
+報價 / 合約討論
+案件進度
+會議討論
+產品問題與解法
+附件解析文字</code></pre>
+<p>低價值內容預設濾掉：</p>
+<pre><code class="language-text">問候
+寒暄
+單純附和
+純感謝
+無上下文閒聊
+與 Domain Profile 無關的聊天</code></pre>
+<p>保留內容：</p>
+<pre><code class="language-text">名片
+文件
+產品
+公司
+人
+案子
+土地
+會議
+報價
+問題
+解法
+進度
+決策
+附件解析
+價格 / 狀態 / 條件變化</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-7">
+      <div class="section-title"><div class="num">6</div><h2>6. C Layer 四元組</h2></div>
+      <div class="section-body">
+<p>C Layer 抽取成品維持四種陣列：</p>
+<pre><code class="language-text">chunk
+entity
+relation
+event</code></pre>
+<p>不新增第五種 artifact。</p>
+<p><code>facts</code> 若需要，放在 <code>event.facts</code> optional 欄位。</p>
+<p>整體形狀：</p>
+<pre><code class="language-json">{
+  &quot;workspace_id&quot;: &quot;main&quot;,
+  &quot;kb_id&quot;: &quot;grp_real_estate_a&quot;,
+  &quot;line_group_id&quot;: &quot;line_group_xxx&quot;,
+  &quot;domain_profile_key&quot;: &quot;real_estate_profile_v1&quot;,
+  &quot;chunks&quot;: [],
+  &quot;entities&quot;: [],
+  &quot;relations&quot;: [],
+  &quot;events&quot;: []
+}</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-8">
+      <div class="section-title"><div class="num">7</div><h2>7. chunk：原始來源與檢索底料</h2></div>
+      <div class="section-body">
+<p>chunk 是原始訊息或解析內容，是所有 C Layer 資料的 provenance 根。</p>
+<p>必要欄位：</p>
+<pre><code class="language-text">source_id
+occurred_at
+speaker
+kind
+content
+sensitive</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;source_id&quot;: &quot;msg_20260618_001&quot;,
+  &quot;occurred_at&quot;: &quot;2026-06-18 09:12:00&quot;,
+  &quot;speaker&quot;: &quot;王先生&quot;,
+  &quot;kind&quot;: &quot;line_text&quot;,
+  &quot;content&quot;: &quot;A 物件現在 800 萬，含一個車位。&quot;,
+  &quot;sensitive&quot;: true
+}</code></pre>
+<p>規則：</p>
+<pre><code class="language-text">chunk 要保留原文或解析文字
+source_id 不可空
+occurred_at 是後續 timeline 的基礎
+sensitive 是布林 true / false
+去重依 stable source identity，不只依文字</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-9">
+      <div class="section-title"><div class="num">8</div><h2>8. entity：source-backed node</h2></div>
+      <div class="section-body">
+<p>entity 是來源中提到的人、公司、產品、物件、文件、地點、案件等。</p>
+<p>必要欄位：</p>
+<pre><code class="language-text">entity_name
+entity_type
+aliases
+description
+source_ids</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;entity_name&quot;: &quot;A 物件&quot;,
+  &quot;entity_type&quot;: &quot;property&quot;,
+  &quot;aliases&quot;: [&quot;A案&quot;, &quot;A房子&quot;],
+  &quot;description&quot;: &quot;來源紀錄中多次提到的房地產物件。&quot;,
+  &quot;source_ids&quot;: [&quot;msg_20260618_001&quot;]
+}</code></pre>
+<p>規則：</p>
+<pre><code class="language-text">entity 必須 source-backed
+entity 不是正式 master entity
+entity description 不主張真實世界事實，只描述來源紀錄
+同群內可 dedup
+跨群不自動合併</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-10">
+      <div class="section-title"><div class="num">9</div><h2>9. relation：source-backed edge</h2></div>
+      <div class="section-body">
+<p>relation 是 entity 之間有來源支撐的關係。</p>
+<p>必要欄位：</p>
+<pre><code class="language-text">src
+tgt
+relation_type
+description
+weight
+source_ids</code></pre>
+<p>relation_type 建議：</p>
+<pre><code class="language-text">direct_relation
+mentioned_together
+topic_membership</code></pre>
+<p>重要規則：</p>
+<pre><code class="language-text">不可把單純共現當成 direct_relation
+每條 relation 必須 source-backed
+src / tgt 必須能解析回現存 entity
+relation 不是正式業務 Entity Relation</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;src&quot;: &quot;A 物件&quot;,
+  &quot;tgt&quot;: &quot;王先生&quot;,
+  &quot;relation_type&quot;: &quot;direct_relation&quot;,
+  &quot;description&quot;: &quot;來源紀錄顯示王先生被提及為 A 物件相關聯絡人。&quot;,
+  &quot;weight&quot;: 0.8,
+  &quot;source_ids&quot;: [&quot;msg_20260618_001&quot;]
+}</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-11">
+      <div class="section-title"><div class="num">10</div><h2>10. event：time-aware timeline 摘要</h2></div>
+      <div class="section-body">
+<p>event 是把來源濃縮成一件帶時間的摘要事件。</p>
+<p>必要欄位：</p>
+<pre><code class="language-text">occurred_at
+summary
+source_id
+entities</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;occurred_at&quot;: &quot;2026-06-18 09:12:00&quot;,
+  &quot;summary&quot;: &quot;來源紀錄提到 A 物件售價調整為 800 萬，並附贈車位。&quot;,
+  &quot;source_id&quot;: &quot;msg_20260618_001&quot;,
+  &quot;entities&quot;: [&quot;A 物件&quot;]
+}</code></pre>
+<p>規則：</p>
+<pre><code class="language-text">event 是 C Layer timeline 摘要
+event 不是 Business Event
+event 必須 source-backed
+event.entities 必須能解析回現存 entity
+event 可用於查詢端 timeline summary</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-12">
+      <div class="section-title"><div class="num">11</div><h2>11. event.facts：可選的 time-aware facts</h2></div>
+      <div class="section-body">
+<h3>11.1 為什麼需要 facts</h3>
+<p>只靠 <code>event.summary</code> 可以做 timeline，但對「價格、狀態、條件、進度」這種會變動的資訊，查詢端如果要穩定比較變化，最好有更結構化的 facts。</p>
+<p>例如：</p>
+<pre><code class="language-text">三個月前 A 物件售價 1000 萬
+今天 A 物件售價 800 萬，附車位</code></pre>
+<p>若只靠一般 RAG，可能會打亂時間順序。</p>
+<p>若有 <code>event.facts</code>，查詢端可以依 <code>occurred_at</code> 排序，再依 <code>field_key</code> 比對。</p>
+<hr />
+<h3>11.2 facts 放在 event 裡</h3>
+<p>不新增第五種 artifact。</p>
+<pre><code class="language-text">event.facts = optional
+只針對 Domain Profile 的 collect_fact_fields 抽取
+facts 必須 source-backed
+facts 不是 B Layer schema
+facts 不等於 Business Event</code></pre>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;occurred_at&quot;: &quot;2026-06-18 09:12:00&quot;,
+  &quot;summary&quot;: &quot;A 物件售價調整為 800 萬，並附贈車位。&quot;,
+  &quot;source_id&quot;: &quot;msg_20260618_001&quot;,
+  &quot;entities&quot;: [&quot;A 物件&quot;],
+  &quot;facts&quot;: [
+    {
+      &quot;entity&quot;: &quot;A 物件&quot;,
+      &quot;field_key&quot;: &quot;price&quot;,
+      &quot;value&quot;: 800,
+      &quot;unit&quot;: &quot;萬&quot;,
+      &quot;value_type&quot;: &quot;number&quot;,
+      &quot;source_id&quot;: &quot;msg_20260618_001&quot;
+    },
+    {
+      &quot;entity&quot;: &quot;A 物件&quot;,
+      &quot;field_key&quot;: &quot;parking&quot;,
+      &quot;value&quot;: &quot;included&quot;,
+      &quot;value_type&quot;: &quot;enum&quot;,
+      &quot;source_id&quot;: &quot;msg_20260618_001&quot;
+    }
+  ]
+}</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-13">
+      <div class="section-title"><div class="num">12</div><h2>12. KG 與 Timeline 的分工</h2></div>
+      <div class="section-body">
+<h3>12.1 KG 適合表示較穩定的關係</h3>
+<p>例如房地產群：</p>
+<pre><code class="language-text">A 物件 → 位於 → 台中市
+A 物件 → 類型 → 透天
+A 物件 → 相關文件 → 出售說明 PDF
+A 物件 → 聯絡窗口 → 王先生</code></pre>
+<h3>12.2 Timeline 適合表示會變動的資訊</h3>
+<pre><code class="language-text">2026-03-10：A 物件售價 1000 萬
+2026-04-02：A 物件有人詢問
+2026-05-18：A 物件價格可談
+2026-06-18：A 物件售價 800 萬，附車位</code></pre>
+<p>定案：</p>
+<pre><code class="language-text">KG 負責 entity / relation。
+Timeline 負責 occurred_at 排序的 source-backed event / facts。
+價格、狀態、進度、條件變化不應只做成靜態 graph edge。</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-14">
+      <div class="section-title"><div class="num">13</div><h2>13. 更新策略：每日批次增量更新</h2></div>
+      <div class="section-body">
+<p>C Layer 不需要每則 LINE 訊息即時更新 graph。</p>
+<p>預設：</p>
+<pre><code class="language-text">每日凌晨批次更新
+每群獨立更新
+增量 append
+群內 dedup
+必要時局部 re-point
+QA Gate 後再匯入 / 更新查詢索引</code></pre>
+<p>流程：</p>
+<pre><code class="language-text">昨天已抽取的 graph
+  ↓
+今日新增 LINE messages / files / image parse
+  ↓
+依 Domain Profile 抽新增 chunks / entities / relations / events
+  ↓
+同群內 dedup
+  ↓
+修正 relation.src/tgt 與 event.entities
+  ↓
+QA Gate
+  ↓
+更新該群 kb_id</code></pre>
+<p>不做：</p>
+<pre><code class="language-text">每則訊息即時改 graph
+每天重建全公司大 graph
+跨群 entity 自動合併
+未 QA 就更新查詢資料</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-15">
+      <div class="section-title"><div class="num">14</div><h2>14. 查詢端行為</h2></div>
+      <div class="section-body">
+<p>抽取端只產 C Layer 四元組。</p>
+<p>以下是查詢端行為：</p>
+<pre><code class="language-text">timeline summary
+dossier
+graph exploration
+Agent source-backed Q&amp;A
+多群查詢彙整
+敏感資訊遮罩
+漸進揭露
+查無回覆</code></pre>
+<p>例如查詢：</p>
+<pre><code class="language-text">A 物件這幾個月有什麼變化？</code></pre>
+<p>查詢端應該：</p>
+<pre><code class="language-text">找到 A 物件 entity
+  ↓
+查該 entity 相關 events / facts / chunks
+  ↓
+依 occurred_at ASC 排序
+  ↓
+抽出 price / status / parking 等欄位變化
+  ↓
+輸出時間順序與來源摘要</code></pre>
+<p>回答方式：</p>
+<pre><code class="language-text">A 物件變化紀錄：
+
+1. 2026-03-10
+   來源紀錄提到售價為 1000 萬。
+
+2. 2026-06-18
+   來源紀錄提到售價調整為 800 萬，並新增附贈車位。
+
+目前依最近一次來源紀錄，A 物件最新提到的條件是 800 萬 + 車位。</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-16">
+      <div class="section-title"><div class="num">15</div><h2>15. sensitive 與查詢端遮罩</h2></div>
+      <div class="section-body">
+<p>C Layer 抽取時只做：</p>
+<pre><code class="language-text">chunk.sensitive = true / false</code></pre>
+<p>敏感內容包括：</p>
+<pre><code class="language-text">報價
+商務條件
+經銷關係
+名片聯絡資訊
+個資
+醫療 / 照護紀錄
+合約
+帳號 / 金流</code></pre>
+<p>查詢端再依 <code>sensitive</code> 做：</p>
+<pre><code class="language-text">無主詞先 clarify
+有主詞只摘要
+不 bulk reveal
+不 export-all
+高敏感內容 review_required</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-17">
+      <div class="section-title"><div class="num">16</div><h2>16. QA Gate</h2></div>
+      <div class="section-body">
+<p>灌庫或更新查詢索引前，必須檢查：</p>
+<pre><code class="language-text">chunk 有非空 source_id
+chunk 五欄齊全
+sensitive 是布林
+entity.source_ids 回指現存 chunk
+relation.source_ids 回指現存 chunk
+event.source_id 回指現存 chunk
+relation.src / relation.tgt 可解析回現存 entity
+event.entities 可解析回現存 entity
+dedup 後沒有 dangling
+沒有虛構來源
+查無不可用 inference 補答案</code></pre>
+<p>Stop-line：</p>
+<pre><code class="language-text">缺 source_id
+dangling entity / relation / event
+跨群自動合併
+sensitive 漏標
+大量來源被壓成不可回查摘要
+未 QA 就灌庫
+需要改 production code 才能導入新群</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-18">
+      <div class="section-title"><div class="num">17</div><h2>17. Obsidian / LLM Wiki 概念參考</h2></div>
+      <div class="section-body">
+<p>Obsidian 的概念啟發：</p>
+<pre><code class="language-text">notes
+wikilinks
+backlinks
+graph view
+local knowledge base</code></pre>
+<p>對 LineFlowIQ 的啟發：</p>
+<pre><code class="language-text">C Layer 可以像一個 source-backed、群組級的營運記憶 vault。
+但 LineFlowIQ 不依賴人工手動筆記，而是由 LINE 群來源自動抽取、保留 provenance、可查來源、可審核。</code></pre>
+<p>LLM Wiki 的概念啟發：</p>
+<pre><code class="language-text">把來源資料整理成持久、互相連結、可被 Agent 查詢與沿連結閱讀的知識結構。</code></pre>
+<p>對 LineFlowIQ 的啟發：</p>
+<pre><code class="language-text">C Layer 不只是 chunk search。
+它可以往 source-backed LLM Wiki 方向演進：
+  chunk = 原始來源
+  entity = wiki node 候選
+  relation = link / edge
+  event = time-aware source-backed summary
+  query side = search / read / follow links / timeline / dossier</code></pre>
+<p>但第 10 單元定案仍是：</p>
+<pre><code class="language-text">抽取 artifact 只有 chunk / entity / relation / event。
+Obsidian / LLM Wiki 是概念參考，不等於第一版要做完整 wiki 系統。</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-19">
+      <div class="section-title"><div class="num">18</div><h2>18. 本單元不做的事</h2></div>
+      <div class="section-body">
+<p>第 10 單元不做：</p>
+<pre><code class="language-text">不建立全公司 mega graph
+不跨群自動合併 entity
+不把 C Layer entity 當正式 master entity
+不把 C Layer event 當 Business Event
+不做 C→B promotion
+不即時每則訊息更新 graph
+不把 timeline / dossier 做成抽取 artifact
+不把閒聊全部抽進 graph
+不把沒有來源的推論寫入 C Layer</code></pre>
+<hr />
+      </div>
+    </section>
+
+    <section id="sec-20">
+      <div class="section-title"><div class="num">19</div><h2>19. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>C Layer 是 source-backed 營運記憶。</li>
+<li>第 10 單元只處理 LINE 群、文件、圖片解析與歷史對話記憶。</li>
+<li>每個 LINE 群一個 kb_id，一張獨立 graph。</li>
+<li>跨群不自動合併 entity。</li>
+<li>Domain Profile 是每群的抽取策略與查詢語境。</li>
+<li>Domain Profile 定義 collect_entity_types、collect_relation_types、collect_event_types、collect_fact_fields、noise_filter、sensitive_rules。</li>
+<li>C Layer 抽取 artifact 維持 chunk / entity / relation / event 四元組。</li>
+<li>chunk 是 source provenance 根。</li>
+<li>entity 是 source-backed node，不是正式 master entity。</li>
+<li>relation 是 source-backed edge，不可把共現硬說成 direct_relation。</li>
+<li>event 是 time-aware timeline 摘要，不是 Business Event。</li>
+<li><code>event.facts</code> 是 optional，用於結構化保存 Domain Profile 指定的可變事實。</li>
+<li>KG 負責 entity / relation；Timeline 負責 time-aware event / facts。</li>
+<li>價格、狀態、條件、進度變化不能覆蓋，只能依 source-backed occurred_at 保留歷史。</li>
+<li>預設每日批次增量更新，不做每則訊息即時更新。</li>
+<li>timeline / dossier / graph exploration / Agent 問答都是查詢端行為。</li>
+<li>sensitive 由 chunk 布林標記，遮罩與漸進揭露由查詢端處理。</li>
+<li>QA Gate 必須檢查 source_id、dangling、dedup、sensitive、無虛構。</li>
+<li>Obsidian / LLM Wiki 只作為概念參考，不改變 C Layer 四元組契約。</li>
+</ol>
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 10。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>

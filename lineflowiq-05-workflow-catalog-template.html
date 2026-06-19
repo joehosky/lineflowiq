@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineFlowIQ · 5. Workflow Catalog / Workflow Template</title>
+  <style>
+
+    :root{
+      --bg:#0b1120;--panel:#111827;--panel2:#172033;--card:#1f2937;
+      --ink:#f8fafc;--muted:#94a3b8;--soft:#cbd5e1;
+      --green:#22c55e;--blue:#60a5fa;--violet:#a78bfa;--amber:#fbbf24;--rose:#fb7185;--cyan:#22d3ee;
+      --border:#334155;--border2:#475569;--shadow:0 24px 70px rgba(0,0,0,.3);
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+      --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:var(--sans);color:var(--ink);line-height:1.72;
+      background:
+        radial-gradient(circle at 7% 4%, rgba(34,197,94,.15), transparent 34%),
+        radial-gradient(circle at 88% 5%, rgba(96,165,250,.16), transparent 32%),
+        radial-gradient(circle at 52% 70%, rgba(167,139,250,.09), transparent 42%),
+        var(--bg);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:0 24px 82px}
+    header{padding:46px 0 30px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#86efac;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);padding:5px 10px;border-radius:999px;margin-bottom:14px}
+    h1{font-size:34px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}
+    .lead{max-width:940px;color:var(--soft);font-size:17px;margin:0}
+    .notice{margin-top:18px;padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;max-width:960px}
+    section{margin:38px 0}
+    .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#bfdbfe;border:1px solid rgba(96,165,250,.36);background:rgba(96,165,250,.14);font-family:var(--mono);font-size:13px;font-weight:700;flex:0 0 auto}
+    h2{font-size:23px;margin:0;letter-spacing:-.01em}
+    .summary{max-width:960px;color:var(--muted);margin:0 0 18px}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:820px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(31,41,55,.94),rgba(17,24,39,.94));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h3{font-size:17px;margin:0 0 8px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .tag{display:inline-flex;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--soft);background:rgba(148,163,184,.08);margin-bottom:9px}
+    .tag.green{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.09)}
+    .tag.blue{color:#93c5fd;border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+    .tag.violet{color:#c4b5fd;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+    .tag.amber{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+    .tag.rose{color:#fda4af;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+    .tag.cyan{color:#67e8f9;border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.09)}
+    .flow{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.24);border-radius:20px;padding:22px;overflow:auto;box-shadow:var(--shadow)}
+    .flow-col{display:flex;flex-direction:column;gap:10px;align-items:center;min-width:900px}
+    .flow-row{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%}
+    .node{background:var(--panel2);border:1px solid var(--border2);border-left:4px solid var(--blue);border-radius:14px;padding:12px 14px;min-width:150px;flex:1;max-width:220px}
+    .node b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+    .node span{display:block;font-size:12px;color:var(--muted)}
+    .node.green{border-left-color:var(--green)}.node.violet{border-left-color:var(--violet)}.node.amber{border-left-color:var(--amber)}.node.rose{border-left-color:var(--rose)}.node.cyan{border-left-color:var(--cyan)}
+    .arrow-down{font-family:var(--mono);color:var(--muted);font-size:23px;line-height:1}
+    .split{border:1px dashed rgba(148,163,184,.34);padding:14px;border-radius:16px;width:100%;background:rgba(2,6,23,.36)}
+    .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:860px;background:rgba(15,23,42,.7)}
+    th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid rgba(148,163,184,.16)}
+    th{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:rgba(96,165,250,.09)}
+    td{font-size:14px;color:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul.clean{list-style:none;margin:0;padding:0}
+    ul.clean li{position:relative;padding:8px 0 8px 22px;color:var(--soft);border-bottom:1px solid rgba(148,163,184,.12)}
+    ul.clean li:last-child{border-bottom:0}
+    ul.clean li:before{content:"";position:absolute;left:2px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    .ok li:before{background:var(--green)}.bad li:before{background:var(--rose)}.warn li:before{background:var(--amber)}
+    pre{background:#020617;color:#dbeafe;border:1px solid var(--border);border-radius:16px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+    .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px}
+    footer{border-top:1px solid rgba(148,163,184,.18);margin-top:48px;padding-top:22px;color:var(--muted);font-size:13px}
+  
+    .section-body{background:linear-gradient(180deg,rgba(31,41,55,.72),rgba(17,24,39,.72));border:1px solid rgba(51,65,85,.92);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .section-body > *:first-child{margin-top:0}
+    .section-body > *:last-child{margin-bottom:0}
+    .section-body h3{font-size:18px;line-height:1.35;margin:24px 0 10px;color:var(--ink)}
+    .section-body h4{font-size:16px;line-height:1.35;margin:22px 0 8px;color:#bfdbfe}
+    .section-body p{color:var(--soft);margin:0 0 14px}
+    .section-body strong{color:#f8fafc}
+    .section-body em{color:#e0e7ff}
+    .section-body a{color:#93c5fd;text-decoration:none;border-bottom:1px dashed rgba(147,197,253,.5)}
+    .section-body a:hover{color:#bfdbfe;border-bottom-color:#bfdbfe}
+    .section-body blockquote{margin:0 0 16px;padding:14px 18px;border-left:5px solid var(--green);background:rgba(34,197,94,.08);border-radius:14px;color:#d9f99d}
+    .section-body blockquote p{color:#d9f99d;margin:0 0 8px}
+    .section-body blockquote p:last-child{margin-bottom:0}
+    .section-body ul,.section-body ol{margin:0 0 16px;padding-left:24px;color:var(--soft)}
+    .section-body li{margin:6px 0;color:var(--soft)}
+    .section-body hr{border:0;border-top:1px solid rgba(148,163,184,.18);margin:24px 0}
+    .section-body code:not(pre code){font-family:var(--mono);font-size:.92em;color:#bfdbfe;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.22);padding:1px 5px;border-radius:6px}
+    .section-body .matrix-wrap{margin:14px 0 18px}
+    .section-body .matrix-wrap table{margin:0}
+    .section-body table{margin:14px 0 18px}
+    .section-body pre{margin:14px 0 18px}
+    .section-body .callout{padding:14px 18px;border:1px solid rgba(251,191,36,.38);background:rgba(251,191,36,.08);color:#fde68a;border-radius:16px;margin:14px 0 18px}
+    .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .toc a{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);background:rgba(148,163,184,.08);color:var(--soft);padding:5px 9px;border-radius:999px;text-decoration:none}
+    .toc a:hover{border-color:#93c5fd;color:#bfdbfe}
+    .badge-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .mini-badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(96,165,250,.4);background:rgba(96,165,250,.09);color:#93c5fd}
+    .lead .kbd{font-family:var(--mono);font-size:14px;color:#86efac}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">LineFlowIQ · Architecture Unit 05</div>
+      <h1>5. Workflow Catalog / Workflow Template</h1>
+      <p class="lead">本頁整理 Workflow Catalog 如何用 workflowKey / workflowVersion 管理可啟動流程，並映射到 Temporal workflow type、taskQueue、input schema、delivery policy、Hermes profile 與權限規則。</p>
+      <div class="badge-line"><span class="mini-badge">workflowKey</span><span class="mini-badge">workflowVersion</span><span class="mini-badge">Template</span><span class="mini-badge">Catalog</span></div>
+      <div class="notice">本文件是「5. Workflow Catalog / Workflow Template」的架構總結。Action Definition 不直接綁 Temporal workflow type，而是綁 workflowKey / workflowVersion。</div>
+      <nav class="toc"><a href="#sec-0">0. 本單元一句話</a><a href="#sec-1">1. 為什麼需要 Workflow Catalog</a><a href="#sec-2">2. Workflow Template 的三層語意</a><a href="#sec-3">3. Catalog 主要欄位</a><a href="#sec-4">4. workflowKey / workflowVersion 原則</a><a href="#sec-5">5. Workflow Mode</a><a href="#sec-6">6. Input / Output Schema</a><a href="#sec-7">7. Delivery Policy</a><a href="#sec-8">8. Hermes Policy / Model Profile</a><a href="#sec-9">9. Pending Policy</a><a href="#sec-10">10. Permission Policy</a><a href="#sec-11">11. Failure Policy</a><a href="#sec-12">12. Task Queue Policy</a><a href="#sec-13">13. Action Definition 與 Workflow Catalog 關係</a><a href="#sec-14">14. Template 發布與相容性</a><a href="#sec-15">15. Workflow Runs 與 Template 關係</a><a href="#sec-16">16. 建議後台 UI 呈現</a><a href="#sec-17">17. 本單元最終結論</a></nav>
+    </header>
+
+    <section id="sec-0">
+      <div class="section-title"><div class="num">0</div><h2>0. 本單元一句話</h2></div>
+      <div class="section-body">
+<p><strong>Workflow Catalog 是 LineFlowIQ 裡的流程目錄。Action Definition 不直接綁 Temporal workflow type，只綁 workflowKey / workflowVersion；真正要啟動哪個 Temporal workflow、用哪個 task queue、輸入 schema、delivery policy、Hermes model profile，都由 Workflow Catalog 決定。</strong></p>
+<pre><code class="language-text">Rich Menu / Flex / Quick Reply / LIFF Action
+  ↓
+Command Action Definition
+  workflowKey = monthly_report_generation
+  workflowVersion = v1 或空值
+  ↓
+Workflow Catalog
+  workflowKey + workflowVersion
+  ↓
+Temporal workflow type / taskQueue / inputSchema / deliveryPolicy / config
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-1">
+      <div class="section-title"><div class="num">1</div><h2>1. 為什麼需要 Workflow Catalog</h2></div>
+      <div class="section-body">
+<p>如果 Action 直接寫 Temporal workflow type，會有問題：</p>
+<pre><code class="language-text">後台業主看不懂 technical workflow type
+workflow 改版會影響已發布 action
+不同 tenant 可能同 workflowKey 但 config 不同
+無法控管 enabled / published / deprecated
+無法集中管理 input schema / permission / delivery policy
+無法在不改 Action 的情況下切換 workflow version
+</code></pre>
+<p>因此 Action Definition 只保存：</p>
+<pre><code class="language-json">{
+  &quot;actionType&quot;: &quot;start_session&quot;,
+  &quot;sessionType&quot;: &quot;workflow_start_session&quot;,
+  &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+  &quot;workflowVersion&quot;: &quot;v1&quot;
+}
+</code></pre>
+<p>由 Workflow Catalog 映射到 Temporal。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-2">
+      <div class="section-title"><div class="num">2</div><h2>2. Workflow Template 的三層語意</h2></div>
+      <div class="section-body">
+<h3>2.1 業主看到</h3>
+<pre><code class="language-text">工作流名稱：本月報表生成
+用途：產生本月業務摘要、數據表與建議
+結果呈現：在 LIFF 頁面顯示，避免 LINE 推播費
+可使用角色：主管、老闆
+</code></pre>
+<h3>2.2 LineFlowIQ Action 綁定</h3>
+<pre><code class="language-json">{
+  &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+  &quot;workflowVersion&quot;: &quot;v1&quot;
+}
+</code></pre>
+<h3>2.3 Workflow Catalog 內部映射</h3>
+<pre><code class="language-json">{
+  &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+  &quot;workflowVersion&quot;: &quot;v1&quot;,
+  &quot;temporalWorkflowType&quot;: &quot;MonthlyReportWorkflow&quot;,
+  &quot;taskQueue&quot;: &quot;lineflowiq-report&quot;,
+  &quot;inputSchemaKey&quot;: &quot;monthly_report_input_v1&quot;,
+  &quot;deliveryPolicy&quot;: {
+    &quot;deliveryMode&quot;: &quot;reply_then_liff_result&quot;
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-3">
+      <div class="section-title"><div class="num">3</div><h2>3. Catalog 主要欄位</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">workflow_templates
+  id
+  tenant_id
+  workflow_key
+  workflow_version
+  display_name
+  description
+  category
+  workflow_mode
+  temporal_workflow_type
+  task_queue
+  input_schema_key
+  output_schema_key
+  default_timeout_seconds
+  default_delivery_policy_json
+  permission_policy_json
+  hermes_policy_json
+  pending_policy_json
+  failure_policy_json
+  config_json
+  enabled
+  publish_status
+  published_at
+  deprecated_at
+  created_at
+  updated_at
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-4">
+      <div class="section-title"><div class="num">4</div><h2>4. workflowKey / workflowVersion 原則</h2></div>
+      <div class="section-body">
+<h3>4.1 workflowKey</h3>
+<p><code>workflowKey</code> 是業務穩定識別，不應隨版本改變。</p>
+<p>範例：</p>
+<pre><code class="language-text">anti_counterfeit_scan
+repair_report
+inventory_shortage_report
+monthly_report_generation
+approval_purchase_request
+line_group_knowledge_extraction
+</code></pre>
+<h3>4.2 workflowVersion</h3>
+<p><code>workflowVersion</code> 表示 template 版本。</p>
+<p>原則：</p>
+<pre><code class="language-text">未指定 version：使用 active published version
+workflow 啟動後：workflow_run 必須固定保存實際 version
+舊 run 不受新版本影響
+deprecated version 可繼續支援未完成 run
+</code></pre>
+<h3>4.3 Version 狀態</h3>
+<pre><code class="language-text">draft
+published
+active
+deprecated
+archived
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-5">
+      <div class="section-title"><div class="num">5</div><h2>5. Workflow Mode</h2></div>
+      <div class="section-body">
+<p>建議 Catalog 支援兩種 workflow mode。</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>Mode</th>
+  <th>說明</th>
+  <th>適合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>coded_workflow</code></td>
+  <td>每個 workflowKey 映射到明確 Go workflow function</td>
+  <td>高語意、高可靠、複雜流程</td>
+</tr>
+<tr>
+  <td><code>configured_workflow</code></td>
+  <td>多個 workflowKey 映射到 Generic Workflow，由 config 控制</td>
+  <td>標準化表單、通知、簡單審批</td>
+</tr>
+</tbody>
+</table></div>
+<h3>5.1 coded_workflow 範例</h3>
+<pre><code class="language-json">{
+  &quot;workflowMode&quot;: &quot;coded_workflow&quot;,
+  &quot;workflowKey&quot;: &quot;anti_counterfeit_scan&quot;,
+  &quot;temporalWorkflowType&quot;: &quot;AntiCounterfeitScanWorkflow&quot;
+}
+</code></pre>
+<h3>5.2 configured_workflow 範例</h3>
+<pre><code class="language-json">{
+  &quot;workflowMode&quot;: &quot;configured_workflow&quot;,
+  &quot;workflowKey&quot;: &quot;simple_manager_approval&quot;,
+  &quot;temporalWorkflowType&quot;: &quot;GenericApprovalWorkflow&quot;,
+  &quot;configJson&quot;: {
+    &quot;formTemplateKey&quot;: &quot;purchase_request_form_v1&quot;,
+    &quot;approvalRole&quot;: &quot;manager&quot;,
+    &quot;timeoutHours&quot;: 48
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-6">
+      <div class="section-title"><div class="num">6</div><h2>6. Input / Output Schema</h2></div>
+      <div class="section-body">
+<p>Workflow Template 必須定義 input schema，避免 Action / LIFF / Hermes 任意塞 payload。</p>
+<h3>6.1 inputSchemaKey</h3>
+<p>範例：</p>
+<pre><code class="language-json">{
+  &quot;inputSchemaKey&quot;: &quot;monthly_report_input_v1&quot;,
+  &quot;required&quot;: [&quot;period&quot;, &quot;reportType&quot;],
+  &quot;properties&quot;: {
+    &quot;period&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [&quot;this_week&quot;, &quot;this_month&quot;, &quot;custom&quot;]
+    },
+    &quot;reportType&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [&quot;sales_summary&quot;, &quot;inventory_summary&quot;, &quot;operation_summary&quot;]
+    }
+  }
+}
+</code></pre>
+<h3>6.2 outputSchemaKey</h3>
+<p>用於 workflow result / LIFF result page / Agent query。</p>
+<pre><code class="language-json">{
+  &quot;outputSchemaKey&quot;: &quot;monthly_report_result_v1&quot;,
+  &quot;properties&quot;: {
+    &quot;summaryMarkdown&quot;: { &quot;type&quot;: &quot;string&quot; },
+    &quot;tables&quot;: { &quot;type&quot;: &quot;array&quot; },
+    &quot;charts&quot;: { &quot;type&quot;: &quot;array&quot; },
+    &quot;recommendations&quot;: { &quot;type&quot;: &quot;array&quot; }
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-7">
+      <div class="section-title"><div class="num">7</div><h2>7. Delivery Policy</h2></div>
+      <div class="section-body">
+<p>Workflow Catalog 必須支援預設結果呈現策略。</p>
+<pre><code class="language-json">{
+  &quot;defaultDeliveryPolicy&quot;: {
+    &quot;deliveryMode&quot;: &quot;reply_then_liff_result&quot;,
+    &quot;replyOnStart&quot;: true,
+    &quot;pushOnComplete&quot;: false,
+    &quot;resultSurface&quot;: &quot;liff_workflow_result&quot;,
+    &quot;resultLinkMode&quot;: &quot;workflow_run_token&quot;,
+    &quot;costPolicy&quot;: &quot;avoid_push&quot;,
+    &quot;tokenPolicy&quot;: {
+      &quot;ttlMinutes&quot;: 10080,
+      &quot;bindToLineUser&quot;: true
+    }
+  }
+}
+</code></pre>
+<h3>7.1 Delivery Modes</h3>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>Mode</th>
+  <th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>reply_only</code></td>
+  <td>簡單任務，直接用 Reply API 回覆</td>
+</tr>
+<tr>
+  <td><code>reply_then_liff_result</code></td>
+  <td>先回 Flex / LIFF link，結果在 LIFF 顯示</td>
+</tr>
+<tr>
+  <td><code>liff_result_only</code></td>
+  <td>使用者已在 LIFF，結果直接在頁面顯示</td>
+</tr>
+<tr>
+  <td><code>line_push_on_complete</code></td>
+  <td>完成後 Push LINE 給使用者</td>
+</tr>
+</tbody>
+</table></div>
+<h3>7.2 成本策略</h3>
+<pre><code class="language-text">avoid_push
+  預設避免 Push Message，結果在 LIFF 顯示
+
+customer_pays
+  客戶要求全程 LINE 通知，Push 成本由客戶承擔
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-8">
+      <div class="section-title"><div class="num">8</div><h2>8. Hermes Policy / Model Profile</h2></div>
+      <div class="section-body">
+<p>有些 workflow 需要 Hermes 進行抽取、摘要、推理、生成。Catalog 不應寫死實際模型，而應指定 profile key。</p>
+<pre><code class="language-json">{
+  &quot;hermesPolicy&quot;: {
+    &quot;defaultAgentProfileKey&quot;: &quot;report_agent&quot;,
+    &quot;defaultModelProfileKey&quot;: &quot;advanced_reasoning&quot;,
+    &quot;systemPromptKey&quot;: &quot;monthly_report_summary_v1&quot;,
+    &quot;toolsetProfileKey&quot;: &quot;report_readonly_tools_v1&quot;,
+    &quot;outputSchemaKey&quot;: &quot;monthly_report_result_v1&quot;
+  }
+}
+</code></pre>
+<h3>8.1 modelProfileKey 原則</h3>
+<p>Workflow 關心：</p>
+<pre><code class="language-text">我要做哪種 AI 任務
+</code></pre>
+<p>不直接關心：</p>
+<pre><code class="language-text">實際用哪個 LLM / provider / endpoint
+</code></pre>
+<p>建議 profile：</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>任務</th>
+  <th>modelProfileKey</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>欄位抽取</td>
+  <td><code>fast_extract</code></td>
+</tr>
+<tr>
+  <td>簡單分類</td>
+  <td><code>fast_classify</code></td>
+</tr>
+<tr>
+  <td>回覆修飾</td>
+  <td><code>standard_reply</code></td>
+</tr>
+<tr>
+  <td>報表摘要</td>
+  <td><code>standard_summary</code></td>
+</tr>
+<tr>
+  <td>多資料來源推理</td>
+  <td><code>advanced_reasoning</code></td>
+</tr>
+<tr>
+  <td>需要 MCP tools 的任務</td>
+  <td><code>agentic_tool_use</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-9">
+      <div class="section-title"><div class="num">9</div><h2>9. Pending Policy</h2></div>
+      <div class="section-body">
+<p>Workflow Template 可以定義會用到哪些 pending template。</p>
+<pre><code class="language-json">{
+  &quot;pendingPolicy&quot;: {
+    &quot;templates&quot;: [
+      {
+        &quot;key&quot;: &quot;monthly_report_result_page_v1&quot;,
+        &quot;type&quot;: &quot;workflow_result_page&quot;
+      }
+    ],
+    &quot;defaultExpireMinutes&quot;: 10080
+  }
+}
+</code></pre>
+<p>審批流程範例：</p>
+<pre><code class="language-json">{
+  &quot;pendingPolicy&quot;: {
+    &quot;templates&quot;: [
+      {
+        &quot;key&quot;: &quot;purchase_approval_v1&quot;,
+        &quot;type&quot;: &quot;approve_request&quot;,
+        &quot;assigneeRole&quot;: &quot;manager&quot;,
+        &quot;timeoutHours&quot;: 48
+      }
+    ]
+  }
+}
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-10">
+      <div class="section-title"><div class="num">10</div><h2>10. Permission Policy</h2></div>
+      <div class="section-body">
+<p>Workflow Template 必須保存 permission policy。</p>
+<pre><code class="language-json">{
+  &quot;permissionPolicy&quot;: {
+    &quot;visibleRoles&quot;: [&quot;manager&quot;, &quot;owner&quot;],
+    &quot;executableRoles&quot;: [&quot;manager&quot;, &quot;owner&quot;],
+    &quot;dataScopes&quot;: [&quot;own_department&quot;, &quot;all_company&quot;],
+    &quot;requiresAudit&quot;: true
+  }
+}
+</code></pre>
+<p>注意：</p>
+<pre><code class="language-text">Rich Menu 隱藏不是權限。
+Action Router / Workflow Gateway / Activity / Data Service 都必須檢查權限。
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-11">
+      <div class="section-title"><div class="num">11</div><h2>11. Failure Policy</h2></div>
+      <div class="section-body">
+<p>Workflow Template 可定義失敗策略：</p>
+<pre><code class="language-json">{
+  &quot;failurePolicy&quot;: {
+    &quot;notifyUser&quot;: false,
+    &quot;notifyManager&quot;: true,
+    &quot;showInLiff&quot;: true,
+    &quot;retryUserMessage&quot;: &quot;資料來源暫時無法存取，請稍後重試。&quot;,
+    &quot;maxBusinessRetries&quot;: 2
+  }
+}
+</code></pre>
+<p>用於：</p>
+<pre><code class="language-text">Hermes timeout
+外部 API 失敗
+資料查詢失敗
+使用者未提交
+審批逾期
+workflow timeout
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-12">
+      <div class="section-title"><div class="num">12</div><h2>12. Task Queue Policy</h2></div>
+      <div class="section-body">
+<p>不同 workflow 可指定不同 task queue。</p>
+<pre><code class="language-json">{
+  &quot;taskQueue&quot;: &quot;lineflowiq-report&quot;
+}
+</code></pre>
+<p>建議分類：</p>
+<div class="matrix-wrap"><table>
+<thead>
+<tr>
+  <th>taskQueue</th>
+  <th>適合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>lineflowiq-default</code></td>
+  <td>一般流程</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-report</code></td>
+  <td>報表生成、複雜查詢</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-ai</code></td>
+  <td>Hermes / AI 密集任務</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-integration</code></td>
+  <td>外部 API / ERP / CRM</td>
+</tr>
+<tr>
+  <td><code>lineflowiq-critical</code></td>
+  <td>高優先級審批 / 警示</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-13">
+      <div class="section-title"><div class="num">13</div><h2>13. Action Definition 與 Workflow Catalog 關係</h2></div>
+      <div class="section-body">
+<p>Action Definition 只參照 workflowKey。</p>
+<pre><code class="language-json">{
+  &quot;actionKey&quot;: &quot;richmenu_monthly_report&quot;,
+  &quot;actionType&quot;: &quot;start_session&quot;,
+  &quot;label&quot;: &quot;產生本月報表&quot;,
+  &quot;config&quot;: {
+    &quot;sessionType&quot;: &quot;workflow_start_session&quot;,
+    &quot;workflowKey&quot;: &quot;monthly_report_generation&quot;,
+    &quot;workflowVersion&quot;: &quot;v1&quot;,
+    &quot;inputMode&quot;: &quot;text_or_liff&quot;,
+    &quot;deliveryModeOverride&quot;: &quot;reply_then_liff_result&quot;
+  },
+  &quot;permissionPolicy&quot;: {
+    &quot;roles&quot;: [&quot;manager&quot;, &quot;owner&quot;]
+  }
+}
+</code></pre>
+<p>Workflow Gateway 啟動時才查 Catalog。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-14">
+      <div class="section-title"><div class="num">14</div><h2>14. Template 發布與相容性</h2></div>
+      <div class="section-body">
+<h3>14.1 發布流程</h3>
+<pre><code class="language-text">draft
+  ↓
+validate schema / config / permission / taskQueue
+  ↓
+published
+  ↓
+active
+</code></pre>
+<h3>14.2 改版原則</h3>
+<pre><code class="language-text">小改文案 / description：可同版本更新
+修改 input schema：新版本
+修改 output schema：新版本
+修改 Temporal workflow type：新版本
+修改 permission：視風險，可新版本或 immediate policy update
+修改 delivery policy：可新版本，或允許 override
+</code></pre>
+<h3>14.3 已啟動 run 不受影響</h3>
+<p>workflow_run 必須保存啟動當下的：</p>
+<pre><code class="language-text">workflow_key
+workflow_version
+temporal_workflow_type
+task_queue
+input_json
+delivery_policy_json
+config_snapshot_json
+</code></pre>
+<p>避免 template 後續變更影響已啟動流程。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-15">
+      <div class="section-title"><div class="num">15</div><h2>15. Workflow Runs 與 Template 關係</h2></div>
+      <div class="section-body">
+<pre><code class="language-text">workflow_templates
+  ↓ 1:N
+workflow_runs
+</code></pre>
+<p>workflow_runs 建議保存 template snapshot：</p>
+<pre><code class="language-text">workflow_run
+  workflow_key
+  workflow_version
+  template_id
+  template_snapshot_json
+  delivery_policy_json
+  input_json
+  result_json
+</code></pre>
+<p>這樣後台回溯時可以知道當時到底用哪個版本與設定。</p>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-16">
+      <div class="section-title"><div class="num">16</div><h2>16. 建議後台 UI 呈現</h2></div>
+      <div class="section-body">
+<p>業主不應看到 Temporal workflow type。</p>
+<p>業主看到：</p>
+<pre><code class="language-text">工作流名稱
+用途說明
+可使用角色
+啟動方式
+資料填寫方式
+結果呈現方式
+是否需要主管審批
+是否完成後推送 LINE
+</code></pre>
+<p>技術管理員才看到：</p>
+<pre><code class="language-text">workflowKey
+workflowVersion
+temporalWorkflowType
+taskQueue
+inputSchemaKey
+outputSchemaKey
+configJson
+</code></pre>
+<hr />
+
+      </div>
+    </section>
+    <section id="sec-17">
+      <div class="section-title"><div class="num">17</div><h2>17. 本單元最終結論</h2></div>
+      <div class="section-body">
+<ol>
+<li>Workflow Catalog 是 LineFlowIQ 的流程目錄，不是 Temporal 的 UI。</li>
+<li>Action Definition 只保存 workflowKey / workflowVersion，不保存 Temporal workflow type。</li>
+<li>Workflow Gateway 透過 Catalog 映射到 Temporal workflow type / taskQueue / input schema。</li>
+<li>workflow 啟動後必須固定 workflowVersion 與 config snapshot。</li>
+<li>Workflow Template 必須支援 input schema、output schema、permission policy、delivery policy、failure policy。</li>
+<li>複雜 Hermes 任務不應在 workflow 內寫死模型，而應透過 modelProfileKey / agentProfileKey / promptKey 管理。</li>
+<li>長任務應支援 <code>reply_then_liff_result</code> 與 workflow result token。</li>
+<li>客戶若要求完成後回 LINE，可切換 <code>line_push_on_complete</code>，並承擔 Push Message 成本。</li>
+<li>Template 改版不能影響已啟動 workflow run。</li>
+<li>業主看工作流用途與設定，技術管理員才看 key / version / task queue / schema。</li>
+</ol>
+
+      </div>
+    </section>
+
+    <footer>
+      LineFlowIQ · Architecture Unit 05。此 HTML 用於快速呈現；完整細節請搭配 Markdown 文件。
+    </footer>
+  </div>
+</body>
+</html>
